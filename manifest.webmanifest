@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "השבטים 10 — פורטל הדיירים",
+  "short_name": "השבטים 10",
+  "description": "פורטל הדיירים של השבטים 10, בת ים: פניות לוועד ולנכסי אריאל, שריון חדר הדיירים, הודעות והצבעות.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b4f5c",
+  "theme_color": "#0b4f5c",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

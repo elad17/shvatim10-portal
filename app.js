@@ -167,6 +167,21 @@ function towerSvg(){
  <path d="M0 296c30-9 52 9 84 0s54 9 86 0 54 9 86 0 54 9 86 0 40 7 58 3V340H0z" fill="#1aa6c2"/><path d="M0 312c30-8 52 8 84 0s54 8 86 0 54 8 86 0 54 8 86 0 40 6 58 2V340H0z" fill="#0089a8"/><path d="M20 326c18-4 30 4 48 0M150 330c18-4 30 4 48 0M280 324c18-4 30 4 48 0" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>
  </svg>`}
 
+/* ---------- התקנה כאפליקציה ---------- */
+let instPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;soft()});
+addEventListener('appinstalled',()=>{instPrompt=null;toast('האפליקציה הותקנה 🎉');soft()});
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installCard(){
+ if(!S.live)return '';
+ let standalone=false;try{standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
+ if(standalone)return '';
+ try{if(localStorage.getItem('sh10-inst-x'))return ''}catch(e){}
+ const ios=isIOS();
+ return `<section class="card" style="background:var(--sea);color:#fff;border-color:transparent"><div class="row"><span style="flex:none">${brandSvg(52,'#ffffff')}</span><div class="sp"><h3>התקינו את האפליקציה</h3><p class="sm" style="opacity:.9">${ios?'בספארי: לחצו על כפתור השיתוף ↑ ואז „הוספה למסך הבית”. האייקון של השבטים 10 יופיע במסך הבית ויפתח את הפורטל כמו אפליקציה.':'אייקון במסך הבית, נפתח במסך מלא — בלי לחפש את הקישור.'}</p></div>${ios?'':`<button class="btn pri" data-a="install">${ic('plus',18)}התקנה</button>`}<button class="btn sm ghost" style="color:#fff" data-a="instX" aria-label="לא עכשיו">${ic('x',16)}</button></div></section>`}
+A.install=async()=>{if(instPrompt){instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;render()}else toast('בתפריט הדפדפן (⋮) בחרו „התקנת אפליקציה” או „הוספה למסך הבית”')};
+A.instX=()=>{try{localStorage.setItem('sh10-inst-x','1')}catch(e){}render()};
+
 /* ---------- צד דייר: בית ---------- */
 const knownIssues=()=>S.tickets.filter(t=>t.public&&isOpen(t));
 function plusCount(t){return (t.plusBase||0)+mcount('plus',t.id)}
@@ -191,7 +206,7 @@ VIEWS.home=()=>{
  <div class="status">${st}</div>${water?`<p class="sm" style="opacity:.9">${ic('drop',16)} ${esc(water.title)}</p>`:''}
  <div class="qa"><a class="btn pri" href="#new">${ic('plus',18)}פנייה חדשה</a><a class="btn" href="#book">${ic('cal',18)}שריון חדר הדיירים</a><a class="btn" href="#lobby">${ic('door',18)}רישום אורח</a></div></div>
  <div class="art">${towerSvg()}</div></section>
-${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
+${installCard()}${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
  <div class="g2">
  <section class="card"><header><h3>מחכה לתשומת לבך</h3>${pill(todo.length+' פריטים',todo.length?'warn':'good')}</header>${todo.length?`<div class="list">${todo.join('')}</div>`:'<div class="empty">הכול מעודכן. אין משימות פתוחות 🎉</div>'}</section>
  <section class="card"><header><h3>תקלות ידועות בבניין</h3><span class="xs muted">כבר בטיפול — אין צורך לדווח שוב</span></header>${ki.length?`<div class="list">${ki.map(t=>issueCard(t)).join('')}</div>`:'<div class="empty">אין תקלות פתוחות בבניין כרגע</div>'}</section>
@@ -446,5 +461,5 @@ function boot(){
   }catch(e){}
  })();
 }
-window.P={setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
+window.P={setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,installCard,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
 }

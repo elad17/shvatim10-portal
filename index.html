@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>פורטל השבטים 10</title>
 <meta name="claude:search" content="פורטל דיירים „השבטים 10, הכל 10” לבניין מגורים: דיירים פותחים פניות לוועד ולחברת הניהול, מקבלים הודעות, מזמינים את חדר הדיירים בלוח שנה, רושמים אורחים ומצביעים. לוועד ולחברת הניהול יש דשבורדים לניהול פניות, אישורים, ספקים ותחזוקה מונעת. עיצוב בגווני ים תיכון, בעברית ומימין לשמאל, דומה לאפליקציות כמו BuildingLink.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b4f5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="השבטים 10">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -225,5 +233,6 @@ details.q p{padding-bottom:14px;color:var(--mute)}
 <script src="app.js"></script>
 <script src="live.js"></script>
 <script src="admin.js"></script>
+<script>if('serviceWorker' in navigator&&window.PORTAL_CONFIG&&window.PORTAL_CONFIG.url&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
