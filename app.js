@@ -182,6 +182,24 @@ function installCard(){
 A.install=async()=>{if(instPrompt){instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;render()}else toast('בתפריט הדפדפן (⋮) בחרו „התקנת אפליקציה” או „הוספה למסך הבית”')};
 A.instX=()=>{try{localStorage.setItem('sh10-inst-x','1')}catch(e){}render()};
 
+const PUSH_WHAT={tenant:'תשובות ועדכונים בפניות שלכם, אישור שריון חדר הדיירים, חבילות שהגיעו והודעות חשובות לבניין',vaad:'פניות חדשות, בקשות שריון לחדר הדיירים, הצעות מחיר לאישור והודעות מדיירים',mgmt:'פניות שהועברו אליכם, הודעות מדיירים ועדכונים בקריאות השירות'};
+function notifyCard(full){
+ if(!S.live||!S.push)return '';
+ const st=S.push;
+ if(!full){if(st!=='off'&&st!=='ios-install')return '';try{if(localStorage.getItem('sh10-push-x'))return ''}catch(e){}}
+ const what=PUSH_WHAT[S.role]||PUSH_WHAT.tenant;
+ const body={
+  on:`<p class="sm">ההתראות פעילות במכשיר הזה ✅ תקבלו: ${what}.</p><div class="row"><button class="btn sm sea" data-a="pushTest">${ic('bell',16)}שליחת התראת ניסיון</button><button class="btn sm ghost" data-a="pushOff">כיבוי במכשיר הזה</button></div>`,
+  off:`<p class="sm">קבלו התראה לטלפון על ${what}.</p><div class="row"><button class="btn pri" data-a="pushOn">${ic('bell',18)}הפעלת התראות</button>${full?'':`<button class="btn sm ghost" data-a="pushX">לא עכשיו</button>`}</div>`,
+  'ios-install':`<p class="sm">באייפון מקבלים התראות רק מהאפליקציה המותקנת: בספארי לוחצים על כפתור השיתוף ↑ ← „הוספה למסך הבית”, פותחים את השבטים 10 מהאייקון החדש, ומפעילים כאן התראות.</p>${full?'':`<button class="btn sm ghost" data-a="pushX">הבנתי</button>`}`,
+  denied:`<p class="sm">ההתראות חסומות במכשיר הזה. כדי לאפשר: <b>אייפון</b> — הגדרות ← התראות ← השבטים 10 ← לאפשר. <b>אנדרואיד</b> — לחיצה ארוכה על האייקון ← פרטי אפליקציה ← התראות, או בדפדפן: ⋮ ← הגדרות אתר ← התראות. אחר כך חוזרים לכאן.</p>`,
+  unsupported:`<p class="sm">הדפדפן הזה לא תומך בהתראות. באנדרואיד פתחו את הפורטל ב-Chrome; באייפון התקינו אותו למסך הבית דרך ספארי.</p>`
+ }[st]||'';
+ return `<section class="card"><header><h3>${ic('bell')} התראות לטלפון</h3>${st==='on'?pill('פעיל','good'):st==='denied'?pill('חסום','bad'):''}</header>${body}</section>`}
+A.pushOn=()=>P_.pushOn();A.pushOff=()=>P_.pushOff();A.pushTest=()=>P_.pushTest();
+A.pushX=()=>{try{localStorage.setItem('sh10-push-x','1')}catch(e){}render()};
+const P_={pushOn:()=>window.P.pushOn&&window.P.pushOn(),pushOff:()=>window.P.pushOff&&window.P.pushOff(),pushTest:()=>window.P.pushTest&&window.P.pushTest()};
+
 /* ---------- צד דייר: בית ---------- */
 const knownIssues=()=>S.tickets.filter(t=>t.public&&isOpen(t));
 function plusCount(t){return (t.plusBase||0)+mcount('plus',t.id)}
@@ -206,7 +224,7 @@ VIEWS.home=()=>{
  <div class="status">${st}</div>${water?`<p class="sm" style="opacity:.9">${ic('drop',16)} ${esc(water.title)}</p>`:''}
  <div class="qa"><a class="btn pri" href="#new">${ic('plus',18)}פנייה חדשה</a><a class="btn" href="#book">${ic('cal',18)}שריון חדר הדיירים</a><a class="btn" href="#lobby">${ic('door',18)}רישום אורח</a></div></div>
  <div class="art">${towerSvg()}</div></section>
-${installCard()}${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
+${installCard()}${notifyCard(false)}${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
  <div class="g2">
  <section class="card"><header><h3>מחכה לתשומת לבך</h3>${pill(todo.length+' פריטים',todo.length?'warn':'good')}</header>${todo.length?`<div class="list">${todo.join('')}</div>`:'<div class="empty">הכול מעודכן. אין משימות פתוחות 🎉</div>'}</section>
  <section class="card"><header><h3>תקלות ידועות בבניין</h3><span class="xs muted">כבר בטיפול — אין צורך לדווח שוב</span></header>${ki.length?`<div class="list">${ki.map(t=>issueCard(t)).join('')}</div>`:'<div class="empty">אין תקלות פתוחות בבניין כרגע</div>'}</section>
@@ -373,6 +391,7 @@ VIEWS.faq=()=>{const q=(S.f.faqq||'').trim();const L=S.faq.filter(f=>!q||f.q.inc
 VIEWS.profile=()=>{const m=me();const n=m.notif||{portal:true,sms:false,wa:true,mail:false};
  return `<div class="pagehead"><div><h1>הפרופיל שלי</h1><p>הפרטים משמשים את ועד הבית ואת נכסי אריאל בלבד, לצורך טיפול בפניות ועדכונים.</p></div></div>
  ${S.canAdmin?`<section class="card" style="background:var(--foam)"><h3>מצב הדגמה</h3><p class="sm">החליפו דירה כדי לראות את הפורטל כפי שדייר אחר רואה אותו.</p><label class="f">צפייה כדירה<select id="demo-apt" data-c="apt">${S.residents.map(r=>`<option value="${r.apt}" ${r.apt===S.apt?'selected':''}>דירה ${r.apt} · קומה ${r.floor}${hasProfile(r.apt)?' · '+esc(resName(r.apt)):''}</option>`).join('')}</select></label></section>`:''}
+ ${notifyCard(true)}
  <section class="card"><form data-f="profile" class="fgrid" style="align-items:end">
  <label class="f">שם מלא *<input type="text" id="pf-name" name="name" value="${esc(m.name)}" required></label>
  <label class="f">נייד *<input type="tel" id="pf-phone" name="phone" value="${esc(m.phone)}" dir="ltr" required placeholder="050-000-0000"></label>
@@ -461,5 +480,5 @@ function boot(){
   }catch(e){}
  })();
 }
-window.P={setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,installCard,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
+window.P={setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,installCard,notifyCard,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
 }

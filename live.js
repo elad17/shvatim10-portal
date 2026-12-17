@@ -67,7 +67,7 @@ function start(){
  S.live=true;S.canAdmin=false;S.lockRole=s.role;S.role=s.role;S.apt=s.role==='tenant'?s.apt:0;
  const r=location.hash.slice(1);S.route=P.routeRole(r)===s.role?r:P.HOME[s.role];
  P.setRemote(remote);P.render();
- load(true);
+ load(true);P.refreshPush();
  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load(false)},30e3);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
 }
@@ -79,6 +79,43 @@ P.liveBoot=()=>{
  const s=getSess();if(s)start();else showLogin();
 };
 A.logout=()=>{const t=TOKEN;setSess(null);(t?rpc('portal_logout',{p_token:t}).catch(()=>{}):Promise.resolve()).finally(()=>location.replace(location.pathname))};
+
+/* ---------- התראות לטלפון ---------- */
+const FN=String(CFG.url).replace(/\/$/,'')+'/functions/v1/push';
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const iOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+P.refreshPush=async()=>{
+ let st='unsupported';
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))st=iOS()&&!standalone()?'ios-install':'unsupported';
+  else if(Notification.permission==='denied')st='denied';
+  else{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();st=sub?'on':'off'}
+ }catch(e){}
+ if(S.push!==st){S.push=st;P.soft()}
+};
+P.pushOn=async()=>{
+ let perm;
+ try{perm=await Notification.requestPermission()}catch(e){perm='default'}
+ if(perm!=='granted'){S.push=perm==='denied'?'denied':'off';P.render();toast(perm==='denied'?'ההתראות נחסמו — אפשר לאשר אותן בהגדרות הטלפון':'לא אושרו התראות');return}
+ toast('מפעילים התראות…');
+ try{
+  const reg=await navigator.serviceWorker.ready;
+  const key=(await (await fetch(FN+'?key=1')).json()).key;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});
+  const r=await rpc('push_subscribe',{p_token:TOKEN,p_sub:sub.toJSON()});
+  if(!r.ok){toast(r.error);return}
+  S.push='on';P.render();
+  await rpc('push_test',{p_token:TOKEN});
+  toast('ההתראות פעילות ✅ שלחנו לכם התראת ניסיון');
+ }catch(e){toast('לא הצלחנו להפעיל התראות: '+e.message)}
+};
+P.pushOff=async()=>{
+ try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await rpc('push_unsubscribe',{p_token:TOKEN,p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}
+ S.push='off';P.render();toast('ההתראות כובו במכשיר הזה');
+};
+P.pushTest=async()=>{try{const r=await rpc('push_test',{p_token:TOKEN});toast(r.ok?'נשלחה התראת ניסיון — היא אמורה להופיע בעוד כמה שניות':r.error)}catch(e){toast(e.message)}};
 
 /* ---------- קודי כניסה (ועד) ---------- */
 P.siteUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
