@@ -119,6 +119,8 @@ P.pushOff=async()=>{
 P.pushTest=async()=>{try{const r=await rpc('push_test',{p_token:TOKEN});toast(r.ok?'נשלחה התראת ניסיון — היא אמורה להופיע בעוד כמה שניות':r.error)}catch(e){toast(e.message)}};
 
 /* ---------- קודי כניסה (ועד) ---------- */
+P.adminRpc=(fn,args)=>rpc(fn,Object.assign({p_token:TOKEN},args||{})).then(r=>{if(!r.ok)throw new Error(r.error);return r});
+P.liveWa=()=>{if(S._waLoading)return;S._waLoading=true;P.adminRpc('admin_wa').then(r=>{S._waLoading=false;S.wa=r;P.render()}).catch(e=>{S._waLoading=false;S.wa={phones:[],log:[],locks:[],err:e.message};P.render()})};
 P.siteUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 P.liveCodes=()=>{if(S._codesLoading)return;S._codesLoading=true;rpc('admin_codes',{p_token:TOKEN}).then(r=>{S._codesLoading=false;if(!r.ok){toast(r.error);return}S.codes=r.codes||[];P.render()}).catch(e=>{S._codesLoading=false;toast(e.message)})};
 P.liveReset=target=>rpc('admin_reset_code',{p_token:TOKEN,p_target:target}).then(r=>{if(!r.ok){toast(r.error);return}

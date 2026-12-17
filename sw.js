@@ -1,5 +1,5 @@
 /* השבטים 10 — Service Worker: האפליקציה נפתחת גם בלי רשת, ותמיד מנסה קודם את הגרסה העדכנית */
-const CACHE = 'sh10-v4';
+const CACHE = 'sh10-v5';
 const SHELL = ['./', 'index.html', 'config.js', 'data.js', 'app.js', 'live.js', 'admin.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
