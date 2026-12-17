@@ -36,7 +36,7 @@ function heat(){const cnt=new Array(FLOORS+1).fill(0);S.tickets.filter(t=>now()-
  return `<div class="heat">${cnt.slice(1).map((n,i)=>{const p=Math.round(n/max*85);return `<div title="קומה ${i+1}: ${n} פניות" style="background:color-mix(in srgb,var(--sea2) ${p}%,var(--panel2));color:${p>45?'#fff':'var(--ink)'}">${i+1}</div>`}).join('')}</div><div class="legend"><span>כהה יותר = יותר פניות. מעבר עם העכבר מציג את המספר.</span></div>`}
 
 /* ---------- לוח פניות ---------- */
-function tkCard(t){const sl=slaInfo(t);return `<button class="tk" data-a="openT" data-id="${t.id}"><div class="row">${pill(URG[t.urg][0],URG[t.urg][1])}${isOpen(t)?pill(sl.t,sl.c):''}${t.public?pill('תקלה ידועה · '+P.plusCount(t),'sea'):''}${t.to==='mgmt'&&isOpen(t)&&S.role==='vaad'?(!t.sent?pill('לשליחה לנכסי אריאל','bad'):!t.mgmtAck?pill('טרם אישרו קבלה','warn'):''):''}</div><b>${esc(t.title)}</b><span class="xs muted">#${t.no} · דירה ${t.apt} · ${esc(catOf(t.cat).n)} · ${rel(t.created)}</span>${t.tech?`<span class="xs">${ic('tool',13)} ${esc(t.tech)}</span>`:t.to==='mgmt'&&isOpen(t)?'<span class="xs" style="color:var(--warn)">לא שובץ טכנאי</span>':''}</button>`}
+function tkCard(t){const sl=slaInfo(t);return `<button class="tk" data-a="openT" data-id="${t.id}"><div class="row">${pill(URG[t.urg][0],URG[t.urg][1])}${isOpen(t)?pill(sl.t,sl.c):''}${t.public?pill('תקלה ידועה · '+P.plusCount(t),'sea'):''}${S.role==='vaad'&&isOpen(t)?(!t.sent&&!t.selfHandle&&(t.to==='mgmt'||catOf(t.cat).to==='mgmt')?pill('להעברה לנכסי אריאל','bad'):t.sent&&!t.mgmtAck?pill('טרם אישרו קבלה','warn'):''):''}</div><b>${esc(t.title)}</b><span class="xs muted">#${t.no} · דירה ${t.apt} · ${esc(catOf(t.cat).n)} · ${rel(t.created)}</span>${t.tech?`<span class="xs">${ic('tool',13)} ${esc(t.tech)}</span>`:t.to==='mgmt'&&isOpen(t)?'<span class="xs" style="color:var(--warn)">לא שובץ טכנאי</span>':''}</button>`}
 function board(scope){const f=S.f;const view=f.bview||'kan',st=f.bst||'open',cat=f.bcat||'',to=f.bto||(scope==='mgmt'?'mgmt':''),q=(f.bq||'').trim();
  let L=S.tickets.filter(t=>(!to||t.to===to)&&(!cat||t.cat===cat)&&(!q||t.title.includes(q)||String(t.apt)===q||String(t.no)===q||(t.name||'').includes(q)));
  if(st==='open')L=L.filter(isOpen);if(st==='over')L=L.filter(t=>isOpen(t)&&slaInfo(t).over);if(st==='closed')L=L.filter(t=>!isOpen(t));
@@ -61,12 +61,12 @@ P.adminTicket=t=>{const sl=slaInfo(t);const sel=(field,opts,val)=>`<select id="t
  <div class="row">${stPill(t)}${pill(URG[t.urg][0],URG[t.urg][1])}${pill(sl.t,sl.c)}${t.reopened?pill('נפתחה מחדש','bad'):''}${t.rating?pill('דירוג '+t.rating+'/5','good'):''}</div>
  <h2>${esc(t.title)}</h2><p>${esc(t.desc)}</p>${t.photo?`<img class="photo" src="${esc(t.photo)}" alt="תמונה מהדייר">`:''}
  <div class="xs muted">מיקום: ${esc(t.loc)} · עדכונים: ${esc(t.contact||'פורטל')}${t.access&&t.access.ok?' · אישר כניסה לדירה: '+esc(t.access.times||'בתיאום'):''} · טלפון: <span dir="ltr">${esc(((S.profiles.find(x=>x.id==='a'+t.apt)||{}).phone)||'טרם עודכן')}</span></div>
- <div class="fgrid"><label class="f">סטטוס${sel('status',Object.entries(ST).map(([k,v])=>[k,v[0]]),t.status)}</label><label class="f">דחיפות${sel('urg',Object.entries(URG).map(([k,v])=>[k,v[0]]),t.urg)}</label><label class="f">גורם מטפל${sel('to',[['vaad','ועד הבית'],['mgmt','חברת הניהול']],t.to)}</label><label class="f">טכנאי / ספק${sel('tech',[['','— לא שובץ —'],...S.techs.map(x=>[x,x])],t.tech||'')}</label>
+ <div class="fgrid"><label class="f">סטטוס${sel('status',Object.entries(ST).map(([k,v])=>[k,v[0]]),t.status)}</label><label class="f">דחיפות${sel('urg',Object.entries(URG).map(([k,v])=>[k,v[0]]),t.urg)}</label><label class="f">גורם מטפל${sel('to',[['vaad','ועד הבית'],['mgmt','נכסי אריאל']],t.to)}</label><label class="f">טכנאי / ספק${sel('tech',[['','— לא שובץ —'],...S.techs.map(x=>[x,x])],t.tech||'')}</label>
  <label class="f">מועד ביקור<input type="datetime-local" id="tf-visit" data-c="tf" data-id="${t.id}" data-field="visit" value="${t.visit?dtl(t.visit):''}"></label></div>
  <div class="card" style="box-shadow:none"><label class="sw"><input type="checkbox" id="tf-pub" data-c="tpub" data-id="${t.id}" ${t.public?'checked':''}>פרסום כתקלה ידועה לכל הבניין</label><p class="xs muted">דיירים יראו אותה בדף הבית ובפתיחת פנייה, ויוכלו ללחוץ „גם אצלי” במקום לפתוח פנייה כפולה.</p>${t.public?`<label class="f">עדכון לדיירים<input type="text" id="tf-pn" data-c="tf" data-id="${t.id}" data-field="publicNote" value="${esc(t.publicNote||'')}" placeholder="למשל: הטכנאי יגיע עד 14:00"></label>`:''}
  ${!t.public&&isOpen(t)&&pub.length?`<label class="f">כפילות? צירוף לתקלה ידועה<select id="tf-merge" data-c="tmerge" data-id="${t.id}"><option value="">— בחירה —</option>${pub.map(x=>`<option value="${x.id}">#${x.no} ${esc(x.title)}</option>`).join('')}</select></label>`:''}</div>
  <div class="card" style="box-shadow:none"><h3>הצעת מחיר לאישור ועד</h3>${q?`<div class="row">${pill(q.status==='pending'?'ממתינה לאישור':q.status==='approved'?'אושרה':'נדחתה',q.status==='pending'?'warn':q.status==='approved'?'good':'bad')}<b>${esc(q.amount)} ₪</b><span class="sm muted">${esc(q.vendor)}${q.desc?' · '+esc(q.desc):''}</span></div>${q.status==='pending'&&S.role==='vaad'?`<div class="row"><button class="btn sm sea" data-a="qDecide" data-id="${t.id}" data-v="approved">אישור</button><button class="btn sm" data-a="qDecide" data-id="${t.id}" data-v="rejected">דחייה</button></div>`:''}`:''}
- ${S.role==='mgmt'&&(!q||q.status!=='pending')?`<div class="fgrid"><label class="f">סכום (₪)<input type="number" id="q-amt" min="0"></label><label class="f">ספק<input type="text" id="q-ven" value="${esc(t.tech||'')}"></label><label class="f">פירוט<input type="text" id="q-desc"></label></div><button class="btn sm" data-a="reqQuote" data-id="${t.id}">שליחה לאישור הוועד</button>`:''}${!q&&S.role==='vaad'?'<p class="xs muted">נכסי אריאל יכולים לבקש כאן אישור לעבודה בתשלום.</p>':''}</div>
+ ${S.role!=='tenant'&&(!q||q.status!=='pending')?`<div class="fgrid"><label class="f">סכום (₪)<input type="number" id="q-amt" min="0"></label><label class="f">ספק<input type="text" id="q-ven" value="${esc(t.tech||'')}"></label><label class="f">פירוט<input type="text" id="q-desc"></label></div><button class="btn sm" data-a="reqQuote" data-id="${t.id}">רישום הצעת המחיר</button>`:''}${!q&&S.role==='vaad'?'<p class="xs muted">קיבלתם מנכסי אריאל הצעת מחיר לעבודה בתשלום? רשמו אותה כאן, כדי שתהיה מתועדת ומאושרת בפנייה.</p>':''}</div>
  <h3>התכתבות ויומן</h3><div class="thread">${t.msgs.map(m=>msgHtml(m,m.by===S.role)).join('')}</div></div>
  <div class="df"><div class="chips">${CANNED.map((c,i)=>`<button class="chip" data-a="canned" data-i="${i}" style="font-size:13px;min-height:32px">${esc(c.slice(0,26))}…</button>`).join('')}</div><textarea id="rep2" placeholder="תשובה לדייר…" style="min-height:70px"></textarea><div class="row"><label class="sw xs"><input type="checkbox" id="int">הערה פנימית (הדייר לא רואה)</label><span class="sp"></span><button class="btn sea" data-a="staffReply" data-id="${t.id}">${ic('send',18)}שליחה</button></div></div>`};
 function sysMsg(t,text){t.msgs=[...t.msgs,{by:'system',text,ts:now()}];t.updated=now()}
@@ -82,7 +82,7 @@ C.tmerge=el=>{if(!el.value)return;const t=S.tickets.find(x=>x.id===el.dataset.id
 C.bq=el=>{S.f.bq=el.value;render();const e=$('#bq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}};
 A.canned=d=>{const e=$('#rep2');if(e){e.value=CANNED[+d.i];e.focus()}};
 A.staffReply=d=>{const e=$('#rep2');const v=e?e.value.trim():'';if(!v)return;const t=S.tickets.find(x=>x.id===d.id);t.msgs=[...t.msgs,{by:S.role,text:v,ts:now(),internal:$('#int').checked}];if(t.status==='new')t.status='triage';t.updated=now();save('tickets',t);toast($('#int').checked?'ההערה הפנימית נשמרה':'התשובה נשלחה לדייר');render()};
-A.reqQuote=d=>{const t=S.tickets.find(x=>x.id===d.id);const amt=+($('#q-amt')||{}).value;if(!amt){toast('נא להזין סכום');return}t.quote={amount:amt,vendor:$('#q-ven').value,desc:$('#q-desc').value,status:'pending',ts:now()};t.status='waiting';sysMsg(t,'נשלחה הצעת מחיר לאישור הוועד');save('tickets',t);toast('נשלח לאישור הוועד');render()};
+A.reqQuote=d=>{const t=S.tickets.find(x=>x.id===d.id);const amt=+($('#q-amt')||{}).value;if(!amt){toast('נא להזין סכום');return}t.quote={amount:amt,vendor:$('#q-ven').value,desc:$('#q-desc').value,status:'pending',ts:now()};t.status='waiting';sysMsg(t,'התקבלה הצעת מחיר — ממתינה לאישור הוועד');save('tickets',t);toast('הצעת המחיר נרשמה');render()};
 A.qDecide=d=>{const t=S.tickets.find(x=>x.id===d.id);t.quote={...t.quote,status:d.v,decided:now()};if(d.v==='approved')t.status='progress';sysMsg(t,'הוועד '+(d.v==='approved'?'אישר':'דחה')+' את הצעת המחיר');save('tickets',t);toast(d.v==='approved'?'ההצעה אושרה':'ההצעה נדחתה');render()};
 
 /* ---------- סקירת ועד ---------- */
@@ -237,7 +237,7 @@ VIEWS['v-codes']=()=>{if(!S.live)return `<div class="pagehead"><div><h1>קודי
  return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>שלחו לכל דירה את הקוד שלה בהודעה פרטית. מי ששכח — שולחים שוב. קוד שדלף — מחליפים, והכניסה הישנה מתנתקת.</p></div><button class="btn" data-a="codesAll">${ic('copy',18)}העתקת כל הקודים</button></div>
  <input type="search" id="cq" data-c="cq" value="${esc(q)}" placeholder="חיפוש לפי מספר דירה">
  <section class="card"><div class="scroll"><table class="stack"><thead><tr><th>דירה</th><th>קומה</th><th>דייר/ת</th><th>קוד</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td><b>${c.apt}</b></td><td>${floorOf(c.apt)}</td><td>${P.hasProfile(c.apt)?esc(resName(c.apt)):'<span class="xs muted">טרם נכנס/ה</span>'}</td><td dir="ltr" class="nw" style="text-align:end;font:600 17px Rubik,monospace;letter-spacing:2px">${esc(c.code)}${c.locked?' '+pill('נעול','bad'):''}</td><td class="nw"><button class="btn sm sea" data-a="codeMsg" data-id="${c.apt}">${ic('copy',16)}הודעה לדייר</button> <button class="btn sm ghost" data-a="codeReset" data-id="a${c.apt}">קוד חדש</button></td></tr>`).join('')}</tbody></table></div></section>
- <section class="card"><h3>קוד הכניסה של נכסי אריאל</h3><p class="sm muted">אם הקוד של נכסי אריאל דלף או שעובד עזב — מחליפים כאן ושולחים להם את החדש.</p><button class="btn" data-a="codeReset" data-id="mgmt">החלפת הקוד של נכסי אריאל</button></section>`};
+`};
 C.cq=el=>{S.f.cq=el.value;render();const e=$('#cq');e.focus();e.setSelectionRange(e.value.length,e.value.length)};
 const codeText=c=>`שלום לדיירי דירה ${c.apt} 👋\nמעכשיו פותחים פניות לוועד ולנכסי אריאל, משריינים את חדר הדיירים ומקבלים עדכוני בניין — בפורטל הדיירים של השבטים 10:\n${P.siteUrl()}\n\nכניסה: מספר דירה ${c.apt}\nהקוד האישי שלכם: ${c.code}\n(נא לא להעביר את הקוד לאחרים)\n\nועד הבית`;
 A.codeMsg=d=>{const c=S.codes.find(x=>x.apt===+d.id);copy(codeText(c),'ההודעה הועתקה — הדביקו בצ׳אט הפרטי עם הדייר')};
@@ -298,65 +298,92 @@ A.pkDone=d=>{const k=S.packages.find(x=>x.id===d.id);k.status='collected';k.coll
 A.visIn=d=>{const v=S.visitors.find(x=>x.id===d.id);v.status='arrived';save('visitors',v);toast('נרשמה הגעה');render()};
 
 
-/* ---------- נכסי אריאל בלי כניסה: שליחה בוואטסאפ לאיש הקשר + קישור עדכון ---------- */
+/* ---------- העברה מרוכזת לנכסי אריאל בוואטסאפ (בלי ממשק לחברת הניהול) ---------- */
 const DEF_MC=[{id:'c1',name:'נכסי אריאל',phone:'052-3604250',role:'',cats:[]},{id:'c2',name:'נכסי אריאל (קו נוסף)',phone:'052-378-1985',role:'',cats:[]}];
 const mset=()=>S.settings.find(x=>x.id==='mgmt')||{id:'mgmt',contacts:DEF_MC};
 const mcs=()=>{const c=mset().contacts;return c&&c.length?c:DEF_MC};
 const waNum=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d};
-const siteUrl=()=>P.siteUrl?P.siteUrl():location.origin+location.pathname.replace(/index\.html$/,'');
-S.links=S.links||{};S.mcPick=S.mcPick||{};S._lk=S._lk||{};
-P.linkFor=id=>{if(S.links[id])return Promise.resolve(S.links[id]);if(!P.liveLink){S.links[id]='demo'+id;return Promise.resolve(S.links[id])}
- return P.liveLink(id).then(k=>{S.links[id]=k;return k})};
-function ensureLink(id){if(S.links[id]||S._lk[id])return;S._lk[id]=1;P.linkFor(id).then(()=>{S._lk[id]=0;P.soft()},e=>{S._lk[id]=0;toast(e.message)})}
+S.mcPick=S.mcPick||{};S.mcSel=S.mcSel||{};
 const pickFor=t=>{const L=mcs();return L.find(c=>c.id===S.mcPick[t.id])||L.find(c=>(c.cats||[]).includes(t.cat))||L[0]};
-const hrs=h=>h<24?h+' שעות':Math.round(h/24)+' ימים';
-function mgmtMsg(t,key,c){const pr=S.profiles.find(x=>x.id==='a'+t.apt)||{};
- return `שלום${c&&c.name&&!/נכסי אריאל/.test(c.name)?' '+c.name.split(' ')[0]:''},
-פנייה חדשה מהשבטים 10 🔧
-*#${t.no} · ${catOf(t.cat).n}*
+const hrs=h=>{if(h<24)return h+' שעות';const d=Math.round(h/24);return d===1?'יממה':d===2?'יומיים':d+' ימים'};
+const suggested=t=>isOpen(t)&&!t.sent&&!t.selfHandle&&(t.to==='mgmt'||catOf(t.cat).to==='mgmt');
+const hello=c=>`שלום${c&&c.name&&!/נכסי אריאל/.test(c.name)?' '+c.name.split(' ')[0]:''},`;
+function tBlock(t,n){const pr=S.profiles.find(x=>x.id==='a'+t.apt)||{};const plus=t.public?P.plusCount(t)-1:0;
+ return `*${n?n+') ':''}#${t.no} · ${catOf(t.cat).n}* · דחיפות: ${URG[t.urg][0]}
 ${t.title}
-דחיפות: ${URG[t.urg][0]} · יעד טיפול: תוך ${hrs(Math.round(P.slaHrs(t)))}
+📍 דירה ${t.apt} · קומה ${floorOf(t.apt)}${t.loc?' · '+t.loc:''}
+${t.desc?'📝 '+t.desc+'\n':''}👤 ${pr.name||'דייר/ת'}${pr.phone?' · '+pr.phone:' · טלפון לא עודכן (לתיאום דרך הוועד)'}${t.access&&t.access.ok?'\n🔑 מאשר/ת כניסה לדירה: '+(t.access.times||'בתיאום'):''}${plus>0?'\n👥 דיווחו על אותה תקלה עוד '+plus+' דירות':''}${t.photo?'\n📷 תמונה מצורפת בנפרד':''}
+⏱️ יעד טיפול: תוך ${hrs(Math.round(P.slaHrs(t)))}`}
+const oneMsg=(t,c)=>`${hello(c)}
+פנייה מדייר בהשבטים 10 להעברה לטיפולכם 🔧
 
-דירה ${t.apt} · קומה ${floorOf(t.apt)}${pr.name?' · '+pr.name:''}${pr.phone?' · '+pr.phone:''}
-${t.loc?'מיקום: '+t.loc+'\n':''}${t.desc?'תיאור: '+t.desc+'\n':''}${t.access&&t.access.ok?'כניסה לדירה: '+(t.access.times||'בתיאום')+'\n':''}${t.photo?'(יש תמונה בקישור)\n':''}
-👇 לפרטים ולעדכון בלחיצה (קיבלנו / מועד ביקור / טופל):
-${siteUrl()}?w=${key}
+${tBlock(t)}
 
-תודה, ועד הבית`}
-function mgmtBox(t){if(S.role!=='vaad'||t.to!=='mgmt')return '';ensureLink(t.id);const L=mcs(),c=pickFor(t),key=S.links[t.id];
- const st=t.sent?`נשלחה ל${esc(t.sent.name||'נכסי אריאל')} ${rel(t.sent.ts)} · ${t.mgmtAck?'<b style="color:var(--good)">✓ אישרו קבלה '+rel(t.mgmtAck)+'</b>':'<b style="color:var(--warn)">⏳ טרם אישרו קבלה</b>'}`:'<b style="color:var(--coral)">טרם נשלחה לנכסי אריאל</b>';
- return `<div class="card" style="box-shadow:none;border:2px solid ${t.sent?'var(--line)':'var(--coral)'}"><header><h3>${ic('send')} שליחה לנכסי אריאל</h3><button class="btn sm ghost" data-a="mcEdit">אנשי קשר</button></header>
+נשמח לעדכון כאן: כשהפנייה התקבלה, מתי נקבע ביקור וכשטופלה (עם מספר הפנייה #${t.no}).
+תודה, ועד הבית`;
+const batchMsg=(L,c)=>`${hello(c)}
+ריכוז פניות דיירים בהשבטים 10 להעברה לטיפולכם (${L.length}) 🔧
+
+${L.map((t,i)=>tBlock(t,i+1)).join('\n\n— — —\n\n')}
+
+נשמח לעדכון על כל פנייה לפי המספר שלה (#).
+תודה, ועד הבית`;
+function markSent(L,c){L.forEach(t=>{const first=!t.sent;t.sent={ts:now(),name:c.name,phone:c.phone};t.ackRemind=null;t.to='mgmt';if(['new','triage'].includes(t.status))t.status='assigned';
+ if(first)t.msgs=[...t.msgs,{by:'system',text:'הפנייה הועברה לטיפול נכסי אריאל',ts:now()}];t.updated=now();save('tickets',t)})}
+function mgmtBox(t){if(S.role!=='vaad'||!isOpen(t))return '';const L=mcs(),c=pickFor(t),sug=suggested(t);
+ if(!t.sent&&!sug&&t.to!=='mgmt')return `<div class="row"><button class="btn sm ghost" data-a="mcShow" data-id="${t.id}">${ic('send',16)}העברה לנכסי אריאל</button></div>`;
+ const st=t.sent?`הועברה ל${esc(t.sent.name||'נכסי אריאל')} ${rel(t.sent.ts)} · ${t.mgmtAck?'<b style="color:var(--good)">✓ אישרו קבלה '+rel(t.mgmtAck)+'</b>':'<b style="color:var(--warn)">⏳ טרם אישרו קבלה</b>'}`:'<b style="color:var(--coral)">מומלץ להעביר לנכסי אריאל — טרם הועברה</b>';
+ return `<div class="card" style="box-shadow:none;border:2px solid ${t.sent?'var(--line)':'var(--coral)'}"><header><h3>${ic('send')} העברה לנכסי אריאל</h3><button class="btn sm ghost" data-a="mcEdit">אנשי קשר</button></header>
  <p class="sm">${st}</p>
  <label class="f">למי לשלוח<select data-c="mcPick" data-id="${t.id}">${L.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}${x.role?' · '+esc(x.role):''} · ${esc(x.phone)}</option>`).join('')}</select></label>
- <div class="row">${key&&isOpen(t)?`<a class="btn pri" data-wa="${t.id}" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(mgmtMsg(t,key,c))}" target="_blank" rel="noopener">${ic('send',18)}${t.sent?'שליחה שוב':'שליחה בוואטסאפ'}</a><button class="btn sm ghost" data-a="mcCopy" data-id="${t.id}">${ic('copy',16)}העתקת ההודעה</button>`:isOpen(t)?'<span class="xs muted">מכין קישור…</span>':'<span class="xs muted">הפנייה סגורה</span>'}</div>
- <p class="xs muted">נפתח צ׳אט פרטי עם איש הקשר וההודעה מוכנה — רק ללחוץ שליחה. בהודעה יש קישור אישי לפנייה: נכסי אריאל מסמנים „קיבלנו”, מועד ביקור או „טופל” בלי כניסה לפורטל, והדייר מקבל עדכון אוטומטי.</p></div>`}
+ <div class="row"><a class="btn ${t.sent?'':'pri'}" data-wa="${t.id}" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(oneMsg(t,c))}" target="_blank" rel="noopener">${ic('send',18)}${t.sent?'שליחה שוב':'שליחה בוואטסאפ'}</a><button class="btn sm ghost" data-a="mcCopy" data-id="${t.id}">${ic('copy',16)}העתקה</button>${t.photo?`<a class="btn sm ghost" href="${esc(t.photo)}" download="פנייה-${t.no}.jpg">שמירת התמונה</a>`:''}${!t.sent?`<button class="btn sm ghost" data-a="mcSelf" data-id="${t.id}">הוועד מטפל בעצמו</button>`:''}</div>
+ ${t.sent?`<div class="row" style="margin-top:6px"><span class="xs muted sp">ענו לכם בוואטסאפ? עדכנו כאן והדייר יקבל הודעה:</span>${t.mgmtAck?'':`<button class="btn sm" data-a="mcAck" data-id="${t.id}">✓ אישרו קבלה</button>`}<button class="btn sm sea" data-a="mcDone" data-id="${t.id}">✓ טופל</button></div><p class="xs muted">מועד ביקור שנקבע — בשדה „מועד ביקור” למטה.</p>`:`<p class="xs muted">נפתח צ׳אט פרטי עם איש הקשר וההודעה מוכנה, עם כל הפרטים שהם צריכים. יש כמה פניות? שלחו אותן יחד מכרטיס „העברה לנכסי אריאל” בלוח הבקרה.</p>`}</div>`}
 const _adminTicket=P.adminTicket;
 P.adminTicket=t=>{const h=_adminTicket(t),b=mgmtBox(t);if(!b)return h;const i=h.indexOf('<div class="fgrid">');return i<0?h:h.slice(0,i)+b+h.slice(i)};
 C.mcPick=el=>{S.mcPick[el.dataset.id]=el.value;render()};
-A.mcCopy=d=>{const t=S.tickets.find(x=>x.id===d.id);P.linkFor(t.id).then(k=>copy(mgmtMsg(t,k,pickFor(t)),'ההודעה הועתקה'))};
-document.addEventListener('click',e=>{const a=e.target.closest('[data-wa]');if(!a)return;const t=S.tickets.find(x=>x.id===a.dataset.wa);if(!t)return;const c=pickFor(t);const first=!t.sent;
- t.sent={ts:now(),name:c.name,phone:c.phone};t.ackRemind=null;if(['new','triage'].includes(t.status))t.status='assigned';
- if(first)t.msgs=[...t.msgs,{by:'system',text:'הפנייה נשלחה לנכסי אריאל',ts:now()}];t.updated=now();save('tickets',t);setTimeout(render,300)});
+const tk=id=>S.tickets.find(x=>x.id===id);
+A.mcShow=d=>{const t=tk(d.id);t.selfHandle=false;t.to='mgmt';save('tickets',t);render()};
+A.mcSelf=d=>{const t=tk(d.id);t.selfHandle=true;t.to='vaad';save('tickets',t);toast('סומן: הוועד מטפל בעצמו');render()};
+A.mcCopy=d=>{const t=tk(d.id);copy(oneMsg(t,pickFor(t)),'ההודעה הועתקה והפנייה סומנה כמועברת');if(!t.sent){markSent([t],pickFor(t));render()}};
+A.mcAck=d=>{const t=tk(d.id);t.mgmtAck=now();if(['new','triage'].includes(t.status))t.status='assigned';t.msgs=[...t.msgs,{by:'system',text:'נכסי אריאל אישרו את קבלת הפנייה',ts:now()}];save('tickets',t);toast('עודכן — הדייר קיבל הודעה');render()};
+A.mcDone=d=>{const t=tk(d.id);if(!confirm('לסמן שנכסי אריאל טיפלו בפנייה? הדייר יקבל עדכון ויוכל לאשר או לפתוח מחדש.'))return;t.mgmtAck=t.mgmtAck||now();t.status='done';t.doneAt=now();t.msgs=[...t.msgs,{by:'system',text:'נכסי אריאל טיפלו בפנייה',ts:now()}];save('tickets',t);toast('סומן כמטופל');render()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-wa],[data-wab]');if(!a)return;
+ if(a.dataset.wa){const t=tk(a.dataset.wa);if(t)markSent([t],pickFor(t))}
+ else{const c=mcs().find(x=>x.id===S.mcBatchTo)||mcs()[0];const L=S.tickets.filter(t=>S.mcSel[t.id]&&isOpen(t));markSent(L,c);S.mcSel={};S.drawer=null;toast('סומנו '+L.length+' פניות כמועברות')}
+ setTimeout(render,300)});
 
-// לוח פניות + סיכום לנכסי אריאל
-function boardMsg(key){const L=S.tickets.filter(t=>t.to==='mgmt'&&isOpen(t)).sort((a,b)=>a.created-b.created);
- return `שלום, סיכום הפניות הפתוחות אצלכם — השבטים 10 (${L.length}):
-${L.map(t=>`• #${t.no} ${t.title} · דירה ${t.apt} · פתוחה ${dur(now()-t.created)}${t.visit?' · ביקור '+fD(t.visit):''}${t.sent&&!t.mgmtAck?' · ⏳ טרם אישרתם קבלה':''}${slaInfo(t).over?' · ❗ חורגת מהיעד':''}`).join('\n')||'אין פניות פתוחות 🎉'}
+// שליחה מרוכזת
+C.mcSelT=el=>{S.mcSel[el.dataset.id]=el.checked;render()};
+A.mcSelAll=()=>{S.tickets.filter(suggested).forEach(t=>S.mcSel[t.id]=true);render()};
+A.mcBatch=()=>{if(!S.tickets.some(t=>S.mcSel[t.id]&&isOpen(t))){toast('סמנו פניות לשליחה');return}S.drawer={kind:'mcbatch'};render()};
+C.mcBatchTo=el=>{S.mcBatchTo=el.value;render()};
+DRAW.mcbatch=()=>{const L=S.tickets.filter(t=>S.mcSel[t.id]&&isOpen(t)).sort((a,b)=>a.created-b.created);const c=mcs().find(x=>x.id===S.mcBatchTo)||mcs()[0];const msg=batchMsg(L,c);
+ return dhead('שליחה מרוכזת לנכסי אריאל',L.length+' פניות בהודעה אחת')+`<div class="db">
+ <label class="f">למי לשלוח<select data-c="mcBatchTo">${mcs().map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}${x.role?' · '+esc(x.role):''} · ${esc(x.phone)}</option>`).join('')}</select></label>
+ <div class="card" style="box-shadow:none;white-space:pre-line;font-size:13.5px;max-height:46vh;overflow:auto">${esc(msg)}</div>
+ <div class="row"><a class="btn pri" data-wab="1" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic('send',18)}שליחה בוואטסאפ</a><button class="btn sm ghost" data-a="mcBatchCopy">${ic('copy',16)}העתקה</button></div>
+ ${L.some(t=>t.photo)?`<p class="xs muted">לפניות עם תמונה: ${L.filter(t=>t.photo).map(t=>`<a href="${esc(t.photo)}" download="פנייה-${t.no}.jpg">#${t.no}</a>`).join(' · ')} — שמרו ושלחו בנפרד באותו צ׳אט.</p>`:''}
+ <p class="xs muted">אחרי הלחיצה כל הפניות יסומנו „הועברה לנכסי אריאל”, והדיירים יקבלו עדכון.</p></div>`};
+A.mcBatchCopy=()=>{const L=S.tickets.filter(t=>S.mcSel[t.id]&&isOpen(t));const c=mcs().find(x=>x.id===S.mcBatchTo)||mcs()[0];copy(batchMsg(L,c),'ההודעה הועתקה');markSent(L,c);S.mcSel={};S.drawer=null;render()};
 
-כל הפניות במקום אחד, עם עדכון בלחיצה:
-${siteUrl()}?b=${key}
+// מעקב פתוחות אצלם
+function followMsg(c){const L=S.tickets.filter(t=>t.to==='mgmt'&&t.sent&&isOpen(t)).sort((a,b)=>a.created-b.created);
+ return `${hello(c)}
+מעקב פניות פתוחות אצלכם — השבטים 10 (${L.length}):
 
+${L.map(t=>`• #${t.no} ${t.title} · דירה ${t.apt} · פתוחה ${dur(now()-t.created)}${t.visit?' · ביקור '+fD(t.visit):''}${!t.mgmtAck?' · ⏳ טרם אישרתם קבלה':''}${slaInfo(t).over?' · ❗ חורגת מהיעד':''}`).join('\n')||'אין פניות פתוחות 🎉'}
+
+נשמח לעדכון על כל אחת לפי המספר שלה.
 תודה, ועד הבית`}
-A.mcBoard=()=>{S.drawer={kind:'mcboard'};render();if(!S.boardKey){(P.liveBoard?P.liveBoard(false):Promise.resolve('demo')).then(k=>{S.boardKey=k;render()},e=>toast(e.message))}};
-A.mcBoardReset=()=>{if(!confirm('ליצור קישור חדש ללוח? הקישור הקודם יפסיק לעבוד.'))return;P.liveBoard(true).then(k=>{S.boardKey=k;toast('נוצר קישור חדש');render()},e=>toast(e.message))};
-DRAW.mcboard=()=>{const k=S.boardKey;return dhead('לוח הפניות של נכסי אריאל','קישור אחד עם כל הפניות הפתוחות אצלם')+`<div class="db">
- <p class="sm">שלחו לאנשי הקשר את הסיכום. בקישור הם רואים את כל הפניות הפתוחות, ממוינות לפי ותק, ומעדכנים כל אחת בלחיצה. כדאי לשלוח סיכום פעם בשבוע.</p>
- ${k?mcs().map(c=>`<a class="li" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(boardMsg(k))}" target="_blank" rel="noopener"><span class="ico">${ic('send')}</span><span class="b"><span class="t">שליחה ל${esc(c.name)}</span><span class="xs muted" dir="ltr">${esc(c.phone)}</span></span>${ic('chevL')}</a>`).join('')+`<div class="row"><button class="btn sm ghost" data-a="mcBoardCopy">${ic('copy',16)}העתקת הסיכום</button>${P.liveBoard?'<button class="btn sm ghost" data-a="mcBoardReset">קישור חדש (ביטול הישן)</button>':''}</div>`:'<div class="empty">מכין קישור…</div>'}</div>`};
-A.mcBoardCopy=()=>copy(boardMsg(S.boardKey),'הסיכום הועתק');
+A.mcFollow=()=>{S.drawer={kind:'mcfollow'};render()};
+DRAW.mcfollow=()=>dhead('מעקב מול נכסי אריאל','כל מה שפתוח אצלם בהודעה אחת')+`<div class="db"><p class="sm">מומלץ לשלוח פעם בשבוע. ההודעה כוללת כמה זמן כל פנייה פתוחה, מה עוד לא אושר ומה חורג מהיעד.</p>
+ ${mcs().map(c=>`<a class="li" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(followMsg(c))}" target="_blank" rel="noopener"><span class="ico">${ic('send')}</span><span class="b"><span class="t">שליחה ל${esc(c.name)}</span><span class="xs muted" dir="ltr">${esc(c.phone)}</span></span>${ic('chevL')}</a>`).join('')}
+ <button class="btn sm ghost" data-a="mcFollowCopy">${ic('copy',16)}העתקת ההודעה</button></div>`;
+A.mcFollowCopy=()=>copy(followMsg(mcs()[0]),'ההודעה הועתקה');
 
 // אנשי קשר
 A.mcEdit=()=>{S.mcDraft=JSON.parse(JSON.stringify(mcs()));S.drawer={kind:'mcontacts'};render()};
-DRAW.mcontacts=()=>{const L=S.mcDraft||mcs();const mcCats=CATS.filter(c=>c.to==='mgmt');return dhead('אנשי קשר בנכסי אריאל','למי נשלחות הפניות בוואטסאפ')+`<div class="db"><form data-f="mcontacts" class="list" style="gap:14px">
+DRAW.mcontacts=()=>{const L=S.mcDraft||mcs();const mcCats=CATS.filter(c=>c.to==='mgmt');return dhead('אנשי קשר בנכסי אריאל','למי מעבירים פניות בוואטסאפ')+`<div class="db"><form data-f="mcontacts" class="list" style="gap:14px">
  ${L.map((c,i)=>`<div class="card" style="box-shadow:none"><div class="fgrid"><label class="f">שם<input name="name${i}" value="${esc(c.name)}" required></label><label class="f">טלפון<input name="phone${i}" value="${esc(c.phone)}" dir="ltr" inputmode="tel" required></label><label class="f">תפקיד<input name="role${i}" value="${esc(c.role||'')}" placeholder="למשל: אחזקה, ניקיון, מנהל אחזקה"></label></div>
  <div class="xs muted" style="margin-top:6px">ברירת מחדל לקטגוריות:</div><div class="chips">${mcCats.map(k=>`<label class="chip"><input type="checkbox" name="cat${i}" value="${k.id}" ${(c.cats||[]).includes(k.id)?'checked':''}> ${esc(k.n)}</label>`).join('')}</div>
  ${L.length>1?`<button type="button" class="btn sm ghost" data-a="mcDel" data-i="${i}">${ic('trash',16)}הסרה</button>`:''}</div>`).join('')}
@@ -368,12 +395,13 @@ A.mcDel=d=>{mcRead();S.mcDraft.splice(+d.i,1);render()};
 F.mcontacts=()=>{mcRead();const L=S.mcDraft.filter(c=>c.name.trim()&&waNum(c.phone).length>=11);if(!L.length){toast('נא למלא שם וטלפון');return}
  const o={...mset(),id:'mgmt',contacts:L};const i=S.settings.findIndex(x=>x.id==='mgmt');if(i<0)S.settings.push(o);else S.settings[i]=o;save('settings',o);S.drawer=null;toast('אנשי הקשר נשמרו');render()};
 
-// כרטיס בדשבורד הוועד
-P.mgmtCard=()=>{const O=S.tickets.filter(t=>t.to==='mgmt'&&isOpen(t));const un=O.filter(t=>!t.sent),na=O.filter(t=>t.sent&&!t.mgmtAck);
- const li=(t,p)=>`<button class="li" data-a="openT" data-id="${t.id}"><span class="ico">${ic(catOf(t.cat).ic)}</span><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">דירה ${t.apt} · ${rel(t.created)}</span></span>${p}</button>`;
- return `<section class="card" style="border:2px solid ${un.length?'var(--coral)':'var(--line)'}"><header><h3>${ic('send')} פניות לנכסי אריאל</h3><div class="row"><button class="btn sm ghost" data-a="mcEdit">אנשי קשר</button><button class="btn sm sea" data-a="mcBoard">סיכום ולוח פניות</button></div></header>
- <div class="kpis">${kpi(un.length,'מחכות לשליחה',un.length?'hl':'')}${kpi(na.length,'נשלחו, טרם אישרו קבלה')}${kpi(O.length,'פתוחות אצלם')}</div>
- ${un.length||na.length?`<div class="list">${un.slice(0,5).map(t=>li(t,pill('לשליחה','bad'))).join('')}${na.slice(0,5).map(t=>li(t,pill('נשלחה '+rel(t.sent.ts),'warn'))).join('')}</div>`:'<div class="empty">הכול נשלח ואושר ✓</div>'}</section>`};
+// כרטיס בלוח הבקרה של הוועד
+P.mgmtCard=()=>{const Q=S.tickets.filter(suggested).sort((a,b)=>a.created-b.created);const O=S.tickets.filter(t=>t.to==='mgmt'&&t.sent&&isOpen(t));const na=O.filter(t=>!t.mgmtAck);const nSel=Q.filter(t=>S.mcSel[t.id]).length;
+ return `<section class="card" style="border:2px solid ${Q.length?'var(--coral)':'var(--line)'}"><header><h3>${ic('send')} העברה לנכסי אריאל</h3><div class="row"><button class="btn sm ghost" data-a="mcEdit">אנשי קשר</button><button class="btn sm ghost" data-a="mcFollow">מעקב שבועי</button></div></header>
+ <div class="kpis">${kpi(Q.length,'ממתינות להעברה',Q.length?'hl':'')}${kpi(na.length,'הועברו, טרם אישרו קבלה')}${kpi(O.length,'פתוחות אצלם')}</div>
+ ${Q.length?`<div class="list">${Q.map(t=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-c="mcSelT" data-id="${t.id}" ${S.mcSel[t.id]?'checked':''} style="width:22px;height:22px;flex:none"><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">${esc(catOf(t.cat).n)} · דירה ${t.apt} · ${rel(t.created)}</span></span>${pill(URG[t.urg][0],URG[t.urg][1])}<button class="btn sm ghost" data-a="openT" data-id="${t.id}">פתיחה</button></label>`).join('')}</div>
+ <div class="row"><button class="btn sm ghost" data-a="mcSelAll">סימון הכול</button><span class="sp"></span><button class="btn pri" data-a="mcBatch" ${nSel?'':'disabled'}>${ic('send',18)}שליחה מרוכזת${nSel?' ('+nSel+')':''}</button></div>`:'<div class="empty">אין פניות שממתינות להעברה ✓</div>'}
+ ${na.length?`<div class="list" style="margin-top:8px">${na.slice(0,5).map(t=>`<button class="li" data-a="openT" data-id="${t.id}"><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">הועברה ל${esc(t.sent.name||'נכסי אריאל')} ${rel(t.sent.ts)}</span></span>${pill('טרם אישרו','warn')}</button>`).join('')}</div>`:''}</section>`};
 
 P.boot();
 }

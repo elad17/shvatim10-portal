@@ -60,7 +60,7 @@ const NAV={
  vaad:[['v-dash','סקירת ועד','chart'],['v-tickets','כל הפניות','inbox'],['v-approve','אישורים','clip'],['v-cal','לוח חדר הדיירים','cal'],['v-news','פרסום הודעות','mega'],['v-polls','הצבעות ואירועים','vote'],['v-res','דיירים','users'],['v-vendors','ספקים וחברת הניהול','tool'],['v-comp','בדיקות ובטיחות','shield'],['v-meet','ישיבות ומשימות','list'],['v-kb','ידע ומסמכים','help'],['v-codes','קודי כניסה','key'],['v-reports','דוחות','file']],
  mgmt:[['m-dash','לוח בקרה','chart'],['m-orders','קריאות שירות','tool'],['m-plan','יומן עבודה','cal'],['m-pm','תחזוקה מונעת','clock'],['m-round','סבב בניין יומי','clip'],['m-lobby','לובי וחבילות','box'],['m-vendors','ספקים','users'],['m-reports','דוחות','file']]
 };
-const ROLES={tenant:'דייר',vaad:'ועד',mgmt:'ניהול'};
+const ROLES={tenant:'דייר',vaad:'ועד'};
 const ROLEFULL={tenant:'פורטל דיירים',vaad:'ממשק ועד הבית',mgmt:'ממשק נכסי אריאל'};
 const HOME={tenant:'home',vaad:'v-dash',mgmt:'m-dash'};
 function badge(r){
@@ -141,7 +141,7 @@ function steps(t){const idx={new:0,triage:1,assigned:2,progress:2,waiting:2,done
 function msgHtml(m,mine){if(m.by==='system')return `<div class="msg sys">${esc(m.text)} · ${fDT(m.ts)}</div>`;const who=m.by==='tenant'?(m.apt?'דירה '+m.apt:'דייר'):TO[m.by]||m.by;return `<div class="msg ${m.internal?'int':mine?'me':'them'}"><small>${esc(who)}${m.internal?' · הערה פנימית':''}</small><span>${esc(m.text)}</span><small>${fDT(m.ts)}</small></div>`}
 function tenantTicket(t){const c=catOf(t.cat),sl=slaInfo(t);
  return dhead(`פנייה #${t.no}`,esc(c.n)+' · '+rel(t.created))+`<div class="db">
- <div class="row">${stPill(t)}${pill('מטפל: '+TO[t.to],'sea')}${t.to==='mgmt'&&isOpen(t)&&t.sent?pill(t.mgmtAck?'נכסי אריאל אישרו קבלה ✓':'נשלחה לנכסי אריאל '+rel(t.sent.ts),t.mgmtAck?'good':''):''}${isOpen(t)?pill('יעד מענה: '+fDT(due(t)),''):''}</div>
+ <div class="row">${stPill(t)}${pill('מטפל: '+TO[t.to],'sea')}${t.to==='mgmt'&&isOpen(t)&&t.sent?pill(t.mgmtAck?'נכסי אריאל אישרו קבלה ✓':'הועברה לנכסי אריאל '+rel(t.sent.ts),t.mgmtAck?'good':''):''}${isOpen(t)?pill('יעד מענה: '+fDT(due(t)),''):''}</div>
  <h2>${esc(t.title)}</h2>${steps(t)}
  ${t.visit&&isOpen(t)?`<div class="note">${ic('clock',16)} ביקור מתוכנן: <b>${fDW(t.visit)} בשעה ${fT(t.visit)}</b>${t.tech?' · '+esc(t.tech):''}</div>`:''}
  <p class="muted">${esc(t.desc)}</p>${t.photo?`<img class="photo" src="${esc(t.photo)}" alt="תמונה שצורפה לפנייה">`:''}
@@ -149,7 +149,7 @@ function tenantTicket(t){const c=catOf(t.cat),sl=slaInfo(t);
  <h3>התכתבות</h3><div class="thread">${t.msgs.filter(m=>!m.internal).map(m=>msgHtml(m,m.by==='tenant')).join('')}</div>
  ${t.status==='done'&&!t.rating?`<div class="card"><h3>איך היה הטיפול?</h3><p class="sm muted">הדירוג עוזר לוועד לעקוב אחרי איכות השירות של חברת הניהול והספקים.</p><div class="stars">${[5,4,3,2,1].map(n=>`<button data-a="rate" data-id="${t.id}" data-n="${n}" aria-label="${n} כוכבים">${ic('star',30)}</button>`).join('')}</div><button class="btn sm" data-a="reopen" data-id="${t.id}">הבעיה לא נפתרה — לפתוח מחדש</button></div>`:''}
  ${t.rating?`<div class="note">דירגת את הטיפול: ${'★'.repeat(t.rating)}${'☆'.repeat(5-t.rating)}</div>`:''}
- </div>${t.status!=='closed'?`<div class="df"><textarea id="rep" placeholder="הוספת הודעה או פרטים לפנייה…" style="min-height:70px"></textarea><div class="row"><span class="sp xs muted">הוועד וחברת הניהול יקבלו את ההודעה</span><button class="btn sea" data-a="reply" data-id="${t.id}">${ic('send',18)}שליחה</button></div></div>`:''}`}
+ </div>${t.status!=='closed'?`<div class="df"><textarea id="rep" placeholder="הוספת הודעה או פרטים לפנייה…" style="min-height:70px"></textarea><div class="row"><span class="sp xs muted">ועד הבית יקבל את ההודעה</span><button class="btn sea" data-a="reply" data-id="${t.id}">${ic('send',18)}שליחה</button></div></div>`:''}`}
 
 /* ---------- איור המגדל ---------- */
 function towerSvg(){
@@ -240,9 +240,9 @@ function annCard(a){const acked=mk('ack',a.id);const n=(a.ackBase||0)+mcount('ac
 function draft(){if(!S.draft)S.draft={step:0,cat:'',loc:'בדירה',urg:'normal',title:'',desc:'',photo:'',access:false,times:'',contact:'פורטל'};return S.draft}
 const LOCS=['בדירה','המסדרון בקומה','לובי','מעליות','חניון','חדר אשפה','גג','חדר הדיירים','גינה וחזית','אחר'];
 VIEWS.new=()=>{const d=draft();
- const head=`<div class="pagehead"><div><h1>פנייה חדשה</h1><p>שלושה צעדים קצרים. הפנייה תגיע ישר לגורם המטפל, ותוכלו לעקוב אחריה כאן.</p></div></div>`;
+ const head=`<div class="pagehead"><div><h1>פנייה חדשה</h1><p>שלושה צעדים קצרים. הפנייה מגיעה לוועד הבית, שמטפל בה או מעביר אותה לנכסי אריאל — ותוכלו לעקוב אחריה כאן.</p></div></div>`;
  const em=`<div class="alert">${ic('alert',22)}<div><b>חירום? אל תפתחו פנייה.</b> שריפה, הצפה או אדם לכוד במעלית — התקשרו מיד: כבאות 102 · מד״א 101 · משטרה 100 · חברת הניהול נכסי אריאל: <span dir="ltr">052-360-4250</span> / <span dir="ltr">052-378-1985</span></div></div>`;
- if(d.step===0)return head+em+`<section class="card"><h3>במה מדובר?</h3><div class="catgrid">${CATS.map(c=>`<button class="cat" data-a="pickCat" data-id="${c.id}"><span class="ico">${ic(c.ic,26)}</span>${c.n}<span class="xs muted">${c.to==='vaad'?'לוועד הבית':'לנכסי אריאל'}</span></button>`).join('')}</div></section>`;
+ if(d.step===0)return head+em+`<section class="card"><h3>במה מדובר?</h3><div class="catgrid">${CATS.map(c=>`<button class="cat" data-a="pickCat" data-id="${c.id}"><span class="ico">${ic(c.ic,26)}</span>${c.n}</button>`).join('')}</div></section>`;
  const c=catOf(d.cat);
  if(d.step===1){const ki=knownIssues().filter(t=>t.cat===d.cat);const fq=S.faq.filter(f=>f.cat===d.cat).slice(0,3);
   return head+`<section class="card"><header><h3>${ic(c.ic)} ${c.n}: אולי כבר יש תשובה</h3><button class="btn ghost sm" data-a="wStep" data-n="0">שינוי קטגוריה</button></header>
@@ -257,7 +257,7 @@ VIEWS.new=()=>{const d=draft();
  <div class="fgrid"><label class="f">תמונה (לא חובה)<input type="file" id="w-photo" accept="image/*" data-c="photo"></label>${d.photo?`<img class="photo" src="${esc(d.photo)}" alt="התמונה שצורפה">`:''}</div>
  ${d.loc==='בדירה'?`<label class="sw"><input type="checkbox" id="w-acc" data-k="access" ${d.access?'checked':''}>מאשר/ת כניסה לדירה לצורך הטיפול</label>${d.access?`<label class="f">זמנים נוחים לכניסה<input type="text" id="w-times" data-k="times" value="${esc(d.times)}" placeholder="למשל: א׳–ה׳ אחרי 16:00"></label>`:''}`:''}
  <label class="f">איך לעדכן אותך?<select id="w-contact" data-k="contact">${['פורטל','פורטל + SMS','פורטל + וואטסאפ','פורטל + אימייל'].map(o=>`<option ${o===d.contact?'selected':''}>${o}</option>`).join('')}</select></label>
- <div class="note">הפנייה תועבר אל <b>${TO[c.to]}</b>. יעד מענה ל${c.n}: עד ${dur(c.sla*H*(d.urg==='urgent'?.5:d.urg==='high'?.75:d.urg==='low'?1.5:1))}.</div>
+ <div class="note">הפנייה תגיע ל<b>ועד הבית</b>${c.to==='mgmt'?', שיעביר אותה לטיפול נכסי אריאל':''}. יעד מענה ל${c.n}: עד ${dur(c.sla*H*(d.urg==='urgent'?.5:d.urg==='high'?.75:d.urg==='low'?1.5:1))}.</div>
  <div class="row"><button class="btn" data-a="wStep" data-n="1">חזרה</button><span class="sp"></span><button class="btn pri" data-a="submitT">${ic('send',18)}שליחת הפנייה</button></div></section>`;
  const t=S.tickets.find(x=>x.id===d.done);
  return `<section class="card" style="text-align:center;justify-items:center;padding:36px 18px"><span class="ico" style="width:72px;height:72px;background:var(--goodbg);color:var(--good)">${ic('check',36,2.4)}</span><h2>הפנייה נשלחה</h2><p class="muted">מספר פנייה <b>#${t?t.no:''}</b> הועבר אל ${t?TO[t.to]:''}. נעדכן אותך כאן בכל שינוי.</p><div class="row" style="justify-content:center"><button class="btn sea" data-a="openT" data-id="${t?t.id:''}">מעקב אחרי הפנייה</button><button class="btn" data-a="newAgain">פנייה נוספת</button><a class="btn ghost" href="#home">לדף הבית</a></div></section>`;
@@ -419,7 +419,7 @@ A.wStep=d=>{draft().step=+d.n;render();scrollTo(0,0)};
 A.wUrg=d=>{draft().urg=d.id;render()};
 A.newAgain=()=>{S.draft=null;render()};
 A.submitT=()=>{const d=draft();if(!d.title.trim()||!d.desc.trim()){toast('נא למלא כותרת ותיאור');return}const c=catOf(d.cat);const no=Math.max(1000,...S.tickets.map(t=>t.no||0))+1;const ts=now();
- const t={id:uid('t'),no,apt:S.apt,name:me().name,cat:c.id,loc:d.loc,urg:d.urg,title:d.title.trim(),desc:d.desc.trim(),status:'new',to:c.to,tech:'',created:ts,updated:ts,public:false,plusBase:0,photo:d.photo||'',access:{ok:!!d.access,times:d.times},contact:d.contact,msgs:[{by:'system',text:'הפנייה נפתחה',ts}]};
+ const t={id:uid('t'),no,apt:S.apt,name:me().name,cat:c.id,loc:d.loc,urg:d.urg,title:d.title.trim(),desc:d.desc.trim(),status:'new',to:'vaad',tech:'',created:ts,updated:ts,public:false,plusBase:0,photo:d.photo||'',access:{ok:!!d.access,times:d.times},contact:d.contact,msgs:[{by:'system',text:'הפנייה נפתחה',ts}]};
  save('tickets',t);d.step=3;d.done=t.id;render();scrollTo(0,0)};
 A.reply=d=>{const v=($('#rep')||{}).value||'';if(!v.trim())return;const t=S.tickets.find(x=>x.id===d.id);t.msgs=[...t.msgs,{by:'tenant',apt:S.apt,text:v.trim(),ts:now()}];t.updated=now();save('tickets',t);render()};
 A.rate=d=>{const t=S.tickets.find(x=>x.id===d.id);t.rating=+d.n;t.status='closed';t.msgs=[...t.msgs,{by:'system',text:`הדייר דירג ${d.n}/5 והפנייה נסגרה`,ts:now()}];save('tickets',t);toast('תודה על הדירוג!');render()};
