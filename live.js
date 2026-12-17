@@ -72,7 +72,46 @@ function start(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
 }
 
+
+/* ---------- נכסי אריאל: קישורים אישיים ודף עבודה בלי כניסה ---------- */
+P.liveLink=id=>rpc('link_ticket',{p_token:TOKEN,p_id:id}).then(r=>{if(!r.ok)throw new Error(r.error);return r.key});
+P.liveBoard=reset=>rpc('link_board',{p_token:TOKEN,p_reset:!!reset}).then(r=>{if(!r.ok)throw new Error(r.error);return r.key});
+const W={key:null,kind:null,data:null,err:null,busy:false};
+const wPill=(t,c)=>`<span class="pill ${c||''}">${esc(t)}</span>`;
+const waN=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d};
+function wShell(inner){return `<div style="min-height:100dvh;background:var(--bg,#f3f6f7)"><header style="background:var(--sea);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px">${P.brandSvg(44,'#ffffff')}<div><b style="font-size:18px">השבטים 10</b><div class="xs" style="opacity:.85">עדכון פניות · נכסי אריאל</div></div></header><main style="max-width:640px;margin:0 auto;padding:16px;display:grid;gap:14px">${inner}</main></div>`}
+function wTicket(t){const c=P.catOf(t.cat),open=P.isOpen(t),sl=open?P.slaInfo(t):null,r=t.res||{};
+ return `<section class="card"><div class="row">${P.stPill(t)}${wPill('דחיפות: '+P.URG[t.urg][0],P.URG[t.urg][1])}${sl?wPill(sl.t,sl.c):''}${t.mgmtAck?wPill('קיבלתם ✓','good'):open?wPill('טרם אישרתם קבלה','warn'):''}</div>
+ <h2 style="margin-top:8px">#${t.no} · ${esc(t.title)}</h2><div class="sm muted">${esc(c.n)} · נפתחה ${P.rel(t.created)}</div>
+ ${t.desc?`<p style="margin-top:8px">${esc(t.desc)}</p>`:''}${t.photo?`<img class="photo" src="${esc(t.photo)}" alt="תמונה מהדייר">`:''}
+ <div class="sm" style="margin-top:8px">📍 דירה <b>${t.apt}</b> · קומה ${P.floorOf(t.apt)}${t.loc?' · '+esc(t.loc):''}</div>
+ ${t.access&&t.access.ok?`<div class="sm">🔑 כניסה לדירה: ${esc(t.access.times||'בתיאום')}</div>`:''}
+ ${t.visit&&open?`<div class="note">${ic('clock',16)} ביקור: <b>${P.fDW(t.visit)} בשעה ${P.fT(t.visit)}</b></div>`:''}
+ ${r.phone?`<div class="row" style="margin-top:10px"><span class="sm">${esc(r.name||'הדייר/ת')} · <span dir="ltr">${esc(r.phone)}</span></span><span class="sp"></span><a class="btn sm" href="tel:${esc(r.phone)}">${ic('phone',16)}חיוג</a><a class="btn sm" href="https://wa.me/${waN(r.phone)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:`<div class="xs muted" style="margin-top:8px">הדייר עוד לא עדכן טלפון בפורטל — לתיאום דרך ועד הבית.</div>`}</section>
+ ${open?`<section class="card"><h3>עדכון</h3>
+ <label class="f">הודעה לדייר (לא חובה)<textarea id="w-note" placeholder="למשל: הטכנאי יגיע עם חלק חילוף" style="min-height:64px"></textarea></label>
+ <div style="display:grid;gap:10px;margin-top:6px">
+ ${t.mgmtAck?'':`<button class="btn pri" data-a="wAct" data-act="ack" style="min-height:50px;font-size:17px">${ic('check',18)}קיבלנו את הפנייה</button>`}
+ <div class="row" style="align-items:end"><label class="f sp">מועד ביקור<input type="datetime-local" id="w-when"></label><button class="btn sea" data-a="wAct" data-act="sched">${ic('cal',18)}קביעת ביקור</button></div>
+ <button class="btn sea" data-a="wAct" data-act="done" style="min-height:50px;font-size:17px">${ic('check',18)}טופל</button>
+ <button class="btn sm ghost" data-a="wAct" data-act="note">שליחת ההודעה בלבד</button></div>
+ <p class="xs muted">כל עדכון נשלח אוטומטית לדייר ולוועד הבית.</p></section>`:`<section class="card"><p><b>הפנייה סומנה כמטופלת ✓</b> תודה!</p><label class="f">עדכון נוסף לדייר<textarea id="w-note" style="min-height:60px"></textarea></label><button class="btn sm sea" data-a="wAct" data-act="note">שליחה</button></section>`}
+ <section class="card"><h3>היסטוריה</h3><div class="thread">${(t.msgs||[]).map(m=>P.msgHtml(m,m.by==='mgmt')).join('')}</div></section>`}
+function wBoard(L){const now=Date.now();
+ return `<section class="card"><h2>${L.length} פניות פתוחות אצלכם</h2><p class="sm muted">ממוינות מהוותיקה לחדשה. לוחצים על פנייה כדי לעדכן.</p></section>
+ <div class="list">${L.map(t=>{const sl=P.slaInfo({...t});return `<a class="li card" href="?w=${t.key}" style="text-decoration:none;color:inherit"><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">דירה ${t.apt} · ${esc(P.catOf(t.cat).n)} · פתוחה ${P.dur(now-t.created)}${t.visit?' · ביקור '+P.fD(t.visit):''}</span><span class="row" style="margin-top:4px">${P.stPill(t)}${t.urg==='urgent'||t.urg==='high'?wPill(P.URG[t.urg][0],P.URG[t.urg][1]):''}${sl.over?wPill('חורגת מהיעד','bad'):''}${t.mgmtAck?'':wPill('טרם אישרתם קבלה','warn')}</span></span>${ic('chevL')}</a>`}).join('')||'<div class="empty">אין פניות פתוחות 🎉</div>'}</div>`}
+function wRender(){let el=$('#work');if(!el){el=document.createElement('div');el.id='work';el.style.cssText='position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg,#f3f6f7)';document.body.appendChild(el)}
+ el.innerHTML=wShell(W.err?`<section class="card"><div class="alert">${ic('alert',18)}<span>${esc(W.err)}</span></div></section>`:!W.data?'<section class="card"><div class="empty">טוען…</div></section>':W.kind==='ticket'?wTicket(W.data):wBoard(W.data))}
+async function wLoad(){try{const r=await rpc('work_get',{p_key:W.key});if(!r.ok){W.err=r.error}else{W.kind=r.kind;W.data=r.kind==='ticket'?r.t:r.list}}catch(e){W.err='אין חיבור לשרת: '+e.message}wRender()}
+A.wAct=async d=>{if(W.busy)return;const note=($('#w-note')||{}).value||'';let when=null;
+ if(d.act==='sched'){const v=($('#w-when')||{}).value;if(!v){toast('נא לבחור מועד ביקור');return}when=new Date(v).getTime()}
+ if(d.act==='done'&&!confirm('לסמן שהפנייה טופלה? הדייר יקבל עדכון.'))return;
+ W.busy=true;try{const r=await rpc('work_act',{p_key:W.key,p_act:d.act,p_note:note,p_when:when});if(!r.ok){toast(r.error)}else{W.data=r.t;wRender();toast('עודכן ✓ הדייר והוועד קיבלו הודעה');scrollTo(0,0)}}catch(e){toast(e.message)}W.busy=false};
+P.workPage=()=>{const q=new URLSearchParams(location.search);const w=q.get('w'),b=q.get('b');if(!w&&!b)return false;
+ W.key=w||b;document.title='השבטים 10 · עדכון פניות';wRender();wLoad();return true};
+
 P.liveBoot=()=>{
+ if(P.workPage())return;
  // באתר החי מתחילים בלי נתוני הדגמה — הכול מגיע מהשרת
  for(const c of P.COLS)S[c]=[];
  S.deflectBase=0;S.live=true;S.canAdmin=false;

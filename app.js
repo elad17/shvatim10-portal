@@ -141,7 +141,7 @@ function steps(t){const idx={new:0,triage:1,assigned:2,progress:2,waiting:2,done
 function msgHtml(m,mine){if(m.by==='system')return `<div class="msg sys">${esc(m.text)} · ${fDT(m.ts)}</div>`;const who=m.by==='tenant'?(m.apt?'דירה '+m.apt:'דייר'):TO[m.by]||m.by;return `<div class="msg ${m.internal?'int':mine?'me':'them'}"><small>${esc(who)}${m.internal?' · הערה פנימית':''}</small><span>${esc(m.text)}</span><small>${fDT(m.ts)}</small></div>`}
 function tenantTicket(t){const c=catOf(t.cat),sl=slaInfo(t);
  return dhead(`פנייה #${t.no}`,esc(c.n)+' · '+rel(t.created))+`<div class="db">
- <div class="row">${stPill(t)}${pill('מטפל: '+TO[t.to],'sea')}${isOpen(t)?pill('יעד מענה: '+fDT(due(t)),''):''}</div>
+ <div class="row">${stPill(t)}${pill('מטפל: '+TO[t.to],'sea')}${t.to==='mgmt'&&isOpen(t)&&t.sent?pill(t.mgmtAck?'נכסי אריאל אישרו קבלה ✓':'נשלחה לנכסי אריאל '+rel(t.sent.ts),t.mgmtAck?'good':''):''}${isOpen(t)?pill('יעד מענה: '+fDT(due(t)),''):''}</div>
  <h2>${esc(t.title)}</h2>${steps(t)}
  ${t.visit&&isOpen(t)?`<div class="note">${ic('clock',16)} ביקור מתוכנן: <b>${fDW(t.visit)} בשעה ${fT(t.visit)}</b>${t.tech?' · '+esc(t.tech):''}</div>`:''}
  <p class="muted">${esc(t.desc)}</p>${t.photo?`<img class="photo" src="${esc(t.photo)}" alt="תמונה שצורפה לפנייה">`:''}
