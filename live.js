@@ -81,8 +81,9 @@ P.liveBoot=()=>{
 A.logout=()=>{const t=TOKEN;setSess(null);(t?rpc('portal_logout',{p_token:t}).catch(()=>{}):Promise.resolve()).finally(()=>location.replace(location.pathname))};
 
 /* ---------- קודי כניסה (ועד) ---------- */
+P.siteUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 P.liveCodes=()=>{if(S._codesLoading)return;S._codesLoading=true;rpc('admin_codes',{p_token:TOKEN}).then(r=>{S._codesLoading=false;if(!r.ok){toast(r.error);return}S.codes=r.codes||[];P.render()}).catch(e=>{S._codesLoading=false;toast(e.message)})};
 P.liveReset=target=>rpc('admin_reset_code',{p_token:TOKEN,p_target:target}).then(r=>{if(!r.ok){toast(r.error);return}
  if(target.startsWith('a')){const c=S.codes.find(x=>'a'+x.apt===target);if(c){c.code=r.code;c.locked=false}toast('קוד חדש לדירה '+target.slice(1)+': '+r.code);P.render()}
- else P.copy(`הקוד החדש של נכסי אריאל לפורטל השבטים 10: ${r.code}\n${location.origin}`,'הקוד החדש: '+r.code+' (הועתק)')}).catch(e=>toast(e.message));
+ else P.copy(`הקוד החדש של נכסי אריאל לפורטל השבטים 10: ${r.code}\n${P.siteUrl()}`,'הקוד החדש: '+r.code+' (הועתק)')}).catch(e=>toast(e.message));
 }
