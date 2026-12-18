@@ -200,6 +200,12 @@ A.pushOn=()=>P_.pushOn();A.pushOff=()=>P_.pushOff();A.pushTest=()=>P_.pushTest()
 A.pushX=()=>{try{localStorage.setItem('sh10-push-x','1')}catch(e){}render()};
 const P_={pushOn:()=>window.P.pushOn&&window.P.pushOn(),pushOff:()=>window.P.pushOff&&window.P.pushOff(),pushTest:()=>window.P.pushTest&&window.P.pushTest()};
 
+function joinCard(){const L=(S.members||[]).filter(m=>m.status==='pending');if(!S.live||!L.length)return '';
+ return `<section class="card" style="border:2px solid var(--coral)"><header><h3>${ic('users')} בקשות הצטרפות לדירה ${S.apt}</h3></header><p class="xs muted">אשרו רק אנשים שגרים איתכם. מי שתאשרו ייכנס לחשבון הדירה בפורטל.</p><div class="list">${L.map(m=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="b"><span class="t">${esc(m.name)}</span><span class="xs muted"><span dir="ltr">${esc(m.phone)}</span> · חניה: ${esc(m.parking||'—')} · ${rel(m.created)}</span></span><button class="btn sm sea" data-a="mAcc" data-id="${m.id}">אישור</button><button class="btn sm ghost" data-a="mRej" data-id="${m.id}">לא מכיר/ה</button></div>`).join('')}</div></section>`}
+function membersCard(){if(!S.live||!S.members)return '';const L=S.members.filter(m=>m.status==='active');
+ return `<section class="card"><header><h3>${ic('users')} רשומים בדירה ${S.apt}</h3></header>${L.length?`<div class="list">${L.map(m=>`<div class="li" style="cursor:default"><span class="b"><span class="t">${esc(m.name)}</span><span class="xs muted"><span dir="ltr">${esc(m.phone)}</span> · חניה: ${esc(m.parking||'—')}</span></span>${L.length>1?`<button class="btn sm ghost" data-a="mDel" data-id="${m.id}">הסרה</button>`:''}</div>`).join('')}</div>`:'<div class="empty">עוד אף אחד לא נרשם</div>'}<p class="xs muted">בני בית נוספים נרשמים ב„כניסה ראשונה” עם מספר הדירה, ואתם מאשרים אותם כאן.</p></section>`}
+A.mAcc=d=>P.memberDecide(d.id,true);A.mRej=d=>{if(confirm('לדחות את הבקשה? ועד הבית יקבל על כך הודעה.'))P.memberDecide(d.id,false)};A.mDel=d=>{if(confirm('להסיר את האדם מרשימת הדירה?'))P.memberRemove(d.id)};
+
 /* ---------- צד דייר: בית ---------- */
 const knownIssues=()=>S.tickets.filter(t=>t.public&&isOpen(t));
 function plusCount(t){return (t.plusBase||0)+mcount('plus',t.id)}
@@ -224,7 +230,7 @@ VIEWS.home=()=>{
  <div class="status">${st}</div>${water?`<p class="sm" style="opacity:.9">${ic('drop',16)} ${esc(water.title)}</p>`:''}
  <div class="qa"><a class="btn pri" href="#new">${ic('plus',18)}פנייה חדשה</a><a class="btn" href="#book">${ic('cal',18)}שריון חדר הדיירים</a><a class="btn" href="#lobby">${ic('door',18)}רישום אורח</a></div></div>
  <div class="art">${towerSvg()}</div></section>
-${installCard()}${notifyCard(false)}${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
+${joinCard()}${installCard()}${notifyCard(false)}${hasProfile()?'':`<section class="card" style="background:var(--foam);border-color:transparent"><div class="row"><span class="ico" style="background:#fff">${ic('user')}</span><div class="sp"><h3>ברוכים הבאים לפורטל! נשלים פרטים?</h3><p class="sm muted">שם וטלפון לעדכונים. כך נוכל לחזור אליכם בפניות, והפרטים ימולאו אוטומטית בשריון חדר הדיירים. לוקח פחות מדקה.</p></div><a class="btn pri" href="#profile">השלמת פרטים</a></div></section>`}
  <div class="g2">
  <section class="card"><header><h3>מחכה לתשומת לבך</h3>${pill(todo.length+' פריטים',todo.length?'warn':'good')}</header>${todo.length?`<div class="list">${todo.join('')}</div>`:'<div class="empty">הכול מעודכן. אין משימות פתוחות 🎉</div>'}</section>
  <section class="card"><header><h3>תקלות ידועות בבניין</h3><span class="xs muted">כבר בטיפול — אין צורך לדווח שוב</span></header>${ki.length?`<div class="list">${ki.map(t=>issueCard(t)).join('')}</div>`:'<div class="empty">אין תקלות פתוחות בבניין כרגע</div>'}</section>
@@ -391,13 +397,14 @@ VIEWS.faq=()=>{const q=(S.f.faqq||'').trim();const L=S.faq.filter(f=>!q||f.q.inc
 VIEWS.profile=()=>{const m=me();const n=m.notif||{portal:true,sms:false,wa:true,mail:false};
  return `<div class="pagehead"><div><h1>הפרופיל שלי</h1><p>הפרטים משמשים את ועד הבית ואת נכסי אריאל בלבד, לצורך טיפול בפניות ועדכונים.</p></div></div>
  ${S.canAdmin?`<section class="card" style="background:var(--foam)"><h3>מצב הדגמה</h3><p class="sm">החליפו דירה כדי לראות את הפורטל כפי שדייר אחר רואה אותו.</p><label class="f">צפייה כדירה<select id="demo-apt" data-c="apt">${S.residents.map(r=>`<option value="${r.apt}" ${r.apt===S.apt?'selected':''}>דירה ${r.apt} · קומה ${r.floor}${hasProfile(r.apt)?' · '+esc(resName(r.apt)):''}</option>`).join('')}</select></label></section>`:''}
- ${notifyCard(true)}
+ ${notifyCard(true)}${membersCard()}
  <section class="card"><form data-f="profile" class="fgrid" style="align-items:end">
  <label class="f">שם מלא *<input type="text" id="pf-name" name="name" value="${esc(m.name)}" required></label>
  <label class="f">נייד *<input type="tel" id="pf-phone" name="phone" value="${esc(m.phone)}" dir="ltr" required placeholder="050-000-0000"></label>
  <label class="f">אימייל<input type="email" id="pf-mail" name="email" value="${esc(m.email||'')}" dir="ltr"></label>
  <label class="f">סטטוס בדירה<select id="pf-type" name="type">${['בעלים','שוכרים','בני משפחה של הבעלים'].map(o=>`<option ${m.type===o?'selected':''}>${o}</option>`).join('')}</select></label>
  <label class="f">נפשות בדירה<input type="number" id="pf-size" name="size" min="1" max="15" value="${esc(m.size)}"></label>
+ <label class="f">מספר חניה<input type="text" id="pf-park" name="parking" value="${esc(m.parking||'')}" placeholder="למשל: 112, או „אין חניה”"></label>
  <label class="f">מספרי רכב (לחניון)<input type="text" id="pf-cars" name="plates" value="${esc(m.plates||'')}" placeholder="12-345-67, 89-012-34" dir="ltr"></label>
  <fieldset style="grid-column:1/-1;border:0;padding:0;display:grid;gap:10px"><legend style="font-weight:600;font-size:14px;margin-bottom:8px">איך לקבל עדכונים</legend><div class="row">${[['portal','בפורטל'],['wa','וואטסאפ'],['sms','SMS'],['mail','אימייל']].map(([k,l])=>`<label class="sw"><input type="checkbox" id="pf-n-${k}" name="n_${k}" ${n[k]?'checked':''}>${l}</label>`).join('')}</div></fieldset>
  <button class="btn pri" type="submit">שמירה</button></form></section>`};
@@ -456,7 +463,7 @@ F.club=(fd,form)=>{const admin=S.role!=='tenant';const g=k=>String(fd.get(k)||''
  if(dayBookings('club',S.book.date).length){toast('התאריך נתפס הרגע, בחרו תאריך אחר');render();return}
  save('bookings',{id:uid('b'),res:'club',date:S.book.date,slot:'כל היום',hours:g('from')+'–'+g('to'),type:g('type'),name:g('name'),floor:fl,apt:+g('apt'),phone:g('phone'),guests:+g('guests')||null,note:g('note'),committee:com,status:admin?'approved':'pending',round:clubSet().round,ts:now()});
  toast(admin?'השריון נרשם':'הבקשה נשלחה לוועד — נעדכן אותך כאן');render()};
-F.profile=fd=>{if(String(fd.get('phone')||'').replace(/\D/g,'').length<9){toast('נא להזין מספר נייד תקין');return}const p=Object.assign({},S.profiles.find(x=>x.id==='a'+S.apt)||{},{id:'a'+S.apt,name:fd.get('name'),phone:fd.get('phone'),email:fd.get('email'),type:fd.get('type'),size:+fd.get('size')||1,plates:fd.get('plates'),notif:{portal:!!fd.get('n_portal'),wa:!!fd.get('n_wa'),sms:!!fd.get('n_sms'),mail:!!fd.get('n_mail')}});save('profiles',p);toast('הפרופיל נשמר');render()};
+F.profile=fd=>{if(String(fd.get('phone')||'').replace(/\D/g,'').length<9){toast('נא להזין מספר נייד תקין');return}const p=Object.assign({},S.profiles.find(x=>x.id==='a'+S.apt)||{},{id:'a'+S.apt,name:fd.get('name'),phone:fd.get('phone'),email:fd.get('email'),type:fd.get('type'),size:+fd.get('size')||1,plates:fd.get('plates'),parking:fd.get('parking'),notif:{portal:!!fd.get('n_portal'),wa:!!fd.get('n_wa'),sms:!!fd.get('n_sms'),mail:!!fd.get('n_mail')}});save('profiles',p);toast('הפרופיל נשמר');render()};
 
 /* ---------- מאזינים ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t.dataset,t,e)}});

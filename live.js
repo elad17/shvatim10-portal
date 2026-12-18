@@ -14,30 +14,78 @@ const getSess=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catc
 const setSess=v=>{try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){}};
 
 /* ---------- מסך כניסה ---------- */
-let kind='tenant';
+let kind=(()=>{try{return localStorage.getItem('sh10-registered')?'tenant':'reg'}catch(e){return 'reg'}})();
 function loginHtml(err){
- const tabs=[['tenant','דייר/ת'],['vaad','ועד הבית']];
+ const tabs=[['reg','כניסה ראשונה'],['tenant','יש לי קוד'],['vaad','ועד הבית']];
  return `<div style="min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--sea)">
  <form id="lg" class="card" style="width:min(420px,100%);gap:16px;padding:26px" novalidate>
   <div style="display:grid;justify-items:center;gap:6px;text-align:center">${P.brandSvg(76,'#0b4f5c')}<h1 style="font-size:30px">השבטים 10</h1><b style="color:var(--coral)">הכל 10</b><p class="sm muted">פורטל הדיירים · השבטים 10, בת ים</p></div>
   <div class="seg" style="background:var(--panel2)">${tabs.map(([k,l])=>`<button type="button" data-k="${k}" class="${kind===k?'on':''}" style="color:var(--ink)">${l}</button>`).join('')}</div>
+  ${kind==='reg'?`<p class="sm" style="margin:0">נרשמים פעם אחת ונכנסים — בלי לחכות לקוד.</p>
+  <label class="f">מספר דירה *<input type="number" id="rg-apt" min="1" max="170" inputmode="numeric" required></label>
+  <label class="f">שם מלא *<input type="text" id="rg-name" autocomplete="name" required></label>
+  <label class="f">טלפון נייד *<input type="tel" id="rg-phone" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="05X-XXXXXXX" required></label>
+  <label class="f">מספר חניה *<input type="text" id="rg-park" placeholder="למשל: 112 (כמה חניות — עם פסיק)"></label>
+  <label class="sw"><input type="checkbox" id="rg-nopark">אין לי חניה בבניין</label>
+  ${err?`<div class="alert" style="padding:10px 12px">${ic('alert',18)}<span>${esc(err)}</span></div>`:''}
+  <button class="btn pri" type="submit" style="min-height:50px;font-size:17px">הרשמה וכניסה</button>
+  <p class="xs muted" style="text-align:center">מישהו מהבית כבר נרשם? הוא יקבל בקשה לאשר אתכם. הפרטים נשמרים אצל ועד הבית בלבד.</p>
+ </form></div>`:''}
   ${kind==='tenant'?`<label class="f">מספר דירה<input type="number" id="lg-apt" min="1" max="170" inputmode="numeric" autocomplete="username" required></label>`:''}
-  <label class="f">${kind==='tenant'?'הקוד האישי (6 ספרות)':'קוד כניסה'}<input type="password" id="lg-code" inputmode="numeric" autocomplete="current-password" required dir="ltr" style="letter-spacing:4px;font-size:20px;text-align:center"></label>
+  ${kind==='reg'?'':`<label class="f">${kind==='tenant'?'הקוד האישי (6 ספרות)':'קוד כניסה'}<input type="password" id="lg-code" inputmode="numeric" autocomplete="current-password" required dir="ltr" style="letter-spacing:4px;font-size:20px;text-align:center"></label>
   ${err?`<div class="alert" style="padding:10px 12px">${ic('alert',18)}<span>${esc(err)}</span></div>`:''}
   <button class="btn pri" type="submit" style="min-height:50px;font-size:17px">כניסה</button>
-  <p class="xs muted" style="text-align:center">${kind==='tenant'?'את הקוד האישי שולח לכם ועד הבית. שכחתם? בקשו מחבר/ת ועד לשלוח שוב.':'הקוד נמסר בעת הקמת הפורטל.'}</p>
- </form></div>`}
+  <p class="xs muted" style="text-align:center">${kind==='tenant'?'אין לכם קוד? עברו ל„כניסה ראשונה” ונרשמים בדקה.':'הקוד נמסר בעת הקמת הפורטל.'}</p>
+ </form></div>`}`}
 function showLogin(err){
  let el=$('#login');if(!el){el=document.createElement('div');el.id='login';el.style.cssText='position:fixed;inset:0;z-index:100;overflow:auto';document.body.appendChild(el)}
  el.innerHTML=loginHtml(err);
  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;showLogin()});
- el.querySelector('#lg').onsubmit=async e=>{e.preventDefault();const apt=kind==='tenant'?+($('#lg-apt').value):null;const code=$('#lg-code').value.trim();
+ el.querySelector('#lg').onsubmit=async e=>{e.preventDefault();if(kind==='reg')return doReg(el);const apt=kind==='tenant'?+($('#lg-apt').value):null;const code=$('#lg-code').value.trim();
   if(kind==='tenant'&&!(apt>=1&&apt<=170))return showLogin('נא להזין מספר דירה בין 1 ל-170');if(!code)return showLogin('נא להזין קוד');
   const btn=el.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='נכנסים…';
   try{const r=await rpc('portal_login',{p_role:kind,p_apt:apt,p_code:code});if(!r.ok)return showLogin(r.error);setSess({token:r.token,role:r.role,apt:r.apt});start()}
   catch(err){showLogin('אין חיבור לשרת: '+err.message)}};
- setTimeout(()=>{const f=$('#lg-apt')||$('#lg-code');f&&f.focus()},50);
+ const np=$('#rg-nopark');if(np)np.onchange=()=>{const p=$('#rg-park');p.disabled=np.checked;if(np.checked)p.value=''};
+ setTimeout(()=>{const f=$('#rg-apt')||$('#lg-apt')||$('#lg-code');f&&f.focus()},50);
 }
+/* ---------- הרשמה עצמית ---------- */
+const REQ='sh10-req';
+const regVals=()=>({apt:+($('#rg-apt').value||0),name:$('#rg-name').value.trim(),phone:$('#rg-phone').value.trim(),park:$('#rg-nopark').checked?'אין חניה':$('#rg-park').value.trim()});
+async function doReg(el){const v=regVals();
+ if(!(v.apt>=1&&v.apt<=170))return regErr(v,'נא להזין מספר דירה בין 1 ל-170');
+ if(v.name.length<2)return regErr(v,'נא לכתוב שם מלא');
+ if(v.phone.replace(/\D/g,'').length<9)return regErr(v,'נא להזין מספר נייד תקין');
+ if(!v.park)return regErr(v,'נא לכתוב מספר חניה, או לסמן „אין לי חניה”');
+ const btn=el.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='נרשמים…';
+ try{const r=await rpc('portal_register',{p_apt:v.apt,p_name:v.name,p_phone:v.phone,p_parking:v.park});
+  if(!r.ok)return regErr(v,r.error);
+  if(r.token)return regDone(r);
+  try{localStorage.setItem(REQ,JSON.stringify({req:r.req,apt:v.apt,house:r.byHouse}))}catch(e){}
+  regWait();
+ }catch(err){regErr(v,'אין חיבור לשרת: '+err.message)}}
+function regErr(v,msg){showLogin(msg);$('#rg-apt').value=v.apt||'';$('#rg-name').value=v.name;$('#rg-phone').value=v.phone;if(v.park==='אין חניה'){$('#rg-nopark').checked=true;$('#rg-park').disabled=true}else $('#rg-park').value=v.park}
+function loginShell(inner){let el=$('#login');if(!el){el=document.createElement('div');el.id='login';el.style.cssText='position:fixed;inset:0;z-index:100;overflow:auto';document.body.appendChild(el)}
+ el.innerHTML=`<div style="min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--sea)"><div class="card" style="width:min(420px,100%);gap:14px;padding:26px;text-align:center;justify-items:center">${P.brandSvg(64,'#0b4f5c')}${inner}</div></div>`;return el}
+function regDone(r){try{localStorage.setItem('sh10-registered','1');localStorage.removeItem(REQ)}catch(e){}
+ setSess({token:r.token,role:r.role,apt:r.apt});
+ const el=loginShell(`<h2>ברוכים הבאים! 🎉</h2><p class="sm">נרשמתם לדירה ${r.apt}. אתם כבר מחוברים, ובמכשיר הזה לא צריך קוד.</p>
+ <div class="note" style="width:100%">הקוד של הדירה לכניסה ממכשיר אחר:<br><b dir="ltr" style="font:700 28px Rubik,monospace;letter-spacing:6px;color:var(--coral)">${esc(r.code)}</b><br><span class="xs">שמרו אותו (למשל צילום מסך). הקוד אישי לדירה — לא להעביר.</span></div>
+ <button class="btn pri" id="rg-go" style="min-height:50px;font-size:17px;width:100%">כניסה לפורטל</button>`);
+ el.querySelector('#rg-go').onclick=()=>start()}
+let regTimer=null;
+function regWait(){let q;try{q=JSON.parse(localStorage.getItem(REQ)||'null')}catch(e){}if(!q)return showLogin();
+ const el=loginShell(`<h2>הבקשה נשלחה ⏳</h2><p class="sm">${q.house?`מישהו מדירה ${q.apt} כבר רשום בפורטל. שלחנו לו בקשה לאשר אתכם — ברגע שיאשר, תיכנסו כאן אוטומטית.`:`ההרשמה לדירה ${q.apt} עוברת אישור של ועד הבית. ברגע שיאשרו, תיכנסו כאן אוטומטית.`}</p>
+ <p class="xs muted">אפשר לסגור את המסך ולחזור אחר כך — הבקשה שמורה.</p><button class="btn sm ghost" id="rg-cancel">ביטול הבקשה</button>`);
+ el.querySelector('#rg-cancel').onclick=()=>{try{localStorage.removeItem(REQ)}catch(e){}clearInterval(regTimer);kind='reg';showLogin()};
+ clearInterval(regTimer);const poll=async()=>{try{const r=await rpc('portal_reg_status',{p_req:q.req});
+  if(r.token){clearInterval(regTimer);regDone(r)}
+  else if(r.rejected||(!r.ok&&r.error)){clearInterval(regTimer);try{localStorage.removeItem(REQ)}catch(e){}kind='reg';showLogin(r.rejected?'הבקשה לא אושרה. אם זו טעות — פנו לוועד הבית.':r.error)}}catch(e){}};
+ regTimer=setInterval(poll,8000);poll()}
+/* ---------- מי רשום בדירה ---------- */
+P.liveMembers=()=>rpc('members_list',{p_token:TOKEN}).then(r=>{if(r.ok){S.members=r.list;P.soft()}}).catch(()=>{});
+P.memberDecide=(id,ok)=>rpc('member_decide',{p_token:TOKEN,p_id:id,p_ok:ok}).then(r=>{if(!r.ok)throw new Error(r.error);toast(ok?'אושר — הם נכנסים עכשיו':'הבקשה נדחתה');return P.liveMembers()}).catch(e=>toast(e.message));
+P.memberRemove=id=>rpc('member_remove',{p_token:TOKEN,p_id:id}).then(r=>{if(!r.ok)throw new Error(r.error);toast('הוסר');return P.liveMembers()}).catch(e=>toast(e.message));
 
 /* ---------- טעינה וסנכרון ---------- */
 async function load(full){
@@ -50,7 +98,7 @@ async function load(full){
   if(full){for(const c of P.COLS)S[c]=[];lastFull=Date.now()}
   for(const c in by){if(!S[c])S[c]=[];P.merge(c,by[c].map(d=>({id:d.id,data:()=>Object.assign({},d.data,d.deleted?{deleted:true}:{})})))}
   SINCE=new Date(new Date(r.now).getTime()-60e3).toISOString();
-  S.loaded=true;P.soft();
+  S.loaded=true;P.soft();if(S.role==='tenant'&&!full)P.liveMembers();
  }catch(e){if(!S.loaded)toast('אין חיבור לשרת — מנסים שוב…')}
  finally{busy=false}
 }
@@ -67,7 +115,7 @@ function start(){
  S.live=true;S.canAdmin=false;S.lockRole=s.role;S.role=s.role;S.apt=s.role==='tenant'?s.apt:0;
  const r=location.hash.slice(1);S.route=P.routeRole(r)===s.role?r:P.HOME[s.role];
  P.setRemote(remote);P.render();
- load(true);P.refreshPush();
+ load(true);P.refreshPush();if(s.role==='tenant')P.liveMembers();
  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load(false)},30e3);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
 }
@@ -80,7 +128,7 @@ P.liveBoot=()=>{
  const m=/^#k=(\d{1,3})-(\d{6})$/.exec(location.hash||'');
  if(m){history.replaceState(null,'',location.pathname);const apt=+m[1],code=m[2];
   rpc('portal_login',{p_role:'tenant',p_apt:apt,p_code:code}).then(r=>{if(r.ok){setSess({token:r.token,role:r.role,apt:r.apt});start()}else{showLogin('הקוד שבפתק כבר לא בתוקף — בקשו קוד חדש מוועד הבית');const f=$('#lg-apt');if(f)f.value=apt}}).catch(e=>showLogin('אין חיבור לשרת: '+e.message));return}
- const s=getSess();if(s)start();else showLogin();
+ const s=getSess();if(s)start();else{let q=null;try{q=localStorage.getItem(REQ)}catch(e){}if(q)regWait();else showLogin()}
 };
 A.logout=()=>{const t=TOKEN;setSess(null);(t?rpc('portal_logout',{p_token:t}).catch(()=>{}):Promise.resolve()).finally(()=>location.replace(location.pathname))};
 
