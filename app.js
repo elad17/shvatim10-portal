@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
 const S=Object.assign({role:'tenant',apt:84,route:'home',draft:null,f:{},book:{res:'club',month:0,date:0,slot:''},drawer:null,canAdmin:true,cloud:false,page:0},SD.make());
-try{const p=JSON.parse(localStorage.getItem('sh10')||'{}');if(p.apt>=1&&p.apt<=170)S.apt=p.apt;if(p.role)S.role=p.role}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('sh10')||'{}');if(p.apt>=1&&p.apt<=174)S.apt=p.apt;if(p.role)S.role=p.role}catch(e){}
 
 /* ---------- אייקונים ---------- */
 const IC={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',plus:'M12 5v14M5 12h14',inbox:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',mega:'M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3',vote:'M4 4h16v16H4zM8 12l3 3 5-6',file:'M6 3h8l5 5v13H6zM14 3v5h5',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',check:'M5 12l5 5L20 7',tool:'M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.5-.5-.5-2.5z',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',building:'M5 21V3h10v18M15 9h4v12M8 7h4M8 11h4M8 15h4M3 21h18',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',elevator:'M5 3h14v18H5zM12 3v18M7.5 10l1.5-2 1.5 2M13.5 8l1.5 2 1.5-2',drop:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',spark:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6',car:'M5 17h14v-5l-2-5H7l-2 5zM5 17v2M19 17v2M5 12h14M8 15h.01M16 15h.01',leaf:'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7',speaker:'M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',dots:'M5 12h.01M12 12h.01M19 12h.01',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',x:'M6 6l12 12M18 6L6 18',send:'M21 3L3 10l7 3 3 7zM10 13l11-10',star:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',pin:'M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',cam:'M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',door:'M6 21V3h12v18M3 21h18M14 12h.01',clip:'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12l2 2 4-4',alert:'M12 3l10 18H2zM12 10v5M12 18h.01',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',menu:'M4 6h16M4 12h16M4 18h16',chevL:'M15 6l-6 6 6 6',chevR:'M9 6l6 6-6 6',copy:'M8 8h12v12H8zM4 16V4h12',truck:'M2 6h12v10H2zM14 10h4l4 4v2h-8M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',key:'M14 10a4 4 0 1 0-3.5 4L4 20v-3h3v-3h2.5',flag:'M5 21V4h11l-2 4 2 4H5'};
@@ -36,7 +36,11 @@ const stPill=t=>pill(ST[t.status][0],ST[t.status][1]);
 const me=()=>{const r=S.residents[S.apt-1]||S.residents[0];const p=S.profiles.find(x=>x.id==='a'+S.apt)||{};return Object.assign({},r,p)};
 const resName=a=>{if(!a)return 'ועד הבית';const p=S.profiles.find(x=>x.id==='a'+a);return (p&&p.name)||(S.residents[a-1]||{}).name||'דירה '+a};
 const hasProfile=(a=S.apt)=>S.profiles.some(x=>x.id==='a'+a&&x.name);
-const floorOf=a=>Math.ceil(a/6);
+// קומות לפי ספר הדיירים (דירה שקומתה לא ידועה — ריק)
+const APTFLOOR={"2":1,"3":1,"4":2,"5":2,"6":2,"7":2,"8":2,"9":2,"12":3,"13":3,"14":3,"15":3,"16":3,"19":4,"20":4,"21":4,"22":4,"23":4,"27":5,"28":5,"29":5,"30":5,"31":5,"34":6,"35":6,"36":6,"37":7,"38":7,"39":7,"40":7,"41":7,"44":8,"45":8,"46":8,"47":8,"48":8,"49":9,"50":9,"51":9,"52":9,"53":9,"54":9,"55":10,"56":10,"57":10,"58":10,"59":10,"60":10,"61":11,"62":11,"63":11,"64":11,"65":11,"66":11,"67":11,"68":11,"69":11,"71":12,"73":13,"74":13,"75":13,"76":13,"80":14,"89":15,"92":16,"93":16,"94":16,"95":16,"96":16,"97":17,"104":18,"105":18,"109":19,"110":19,"111":19,"116":20,"117":20,"118":20,"119":20,"120":20,"123":21,"124":21,"127":22,"128":22,"129":22,"130":22,"132":23,"133":23,"134":23,"137":24,"138":24,"139":25,"140":25,"141":25,"144":26,"145":26,"146":26,"148":27,"149":27,"151":28,"152":28,"153":28,"154":28,"156":29,"157":29,"158":29,"159":30,"160":30,"161":30,"164":31,"165":31,"169":32};
+const NOAPT=new Set([155,162,166,170]);
+const aptOk=a=>Number.isInteger(+a)&&+a>=1&&+a<=174&&!NOAPT.has(+a);
+const floorOf=a=>{return APTFLOOR[a]!=null?APTFLOOR[a]:''};
 const mk=(k,ref,apt=S.apt)=>S.marks.find(m=>m.kind===k&&m.ref===ref&&m.apt===apt);
 const mcount=(k,ref,val)=>S.marks.filter(m=>m.kind===k&&(ref===undefined||m.ref===ref)&&(val===undefined||m.val===val)).length;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -153,7 +157,7 @@ function tenantTicket(t){const c=catOf(t.cat),sl=slaInfo(t);
 
 /* ---------- איור המגדל ---------- */
 function towerSvg(){
- const floors=29,x0=166,w=128,top=36,bot=292,fh=(bot-top)/floors;let win='';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+ const floors=32,x0=166,w=128,top=36,bot=292,fh=(bot-top)/floors;let win='';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
  const myF=floorOf(S.apt),myW=(S.apt-1)%6;
  for(let f=1;f<=floors;f++){const y=bot-f*fh+1.6;for(let k=0;k<6;k++){const x=x0+7+k*19.6;const mine=f===myF&&k===myW;win+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="13" height="${(fh-3.2).toFixed(1)}" rx="1" fill="${mine?'#ec6a43':rnd()<.42?'#ffe1a6':'#2f7f8f'}" ${mine?'':`fill-opacity="${rnd()<.42?.9:.55}"`}/>`}}
  const my=bot-myF*fh+fh/2,mx=x0+7+myW*19.6+6.5;
@@ -226,7 +230,7 @@ VIEWS.home=()=>{
   ...toRate.map(t=>`<button class="li" data-a="openT" data-id="${t.id}"><span class="ico">${ic('star')}</span><span class="b"><span class="t">דרגו את הטיפול: ${esc(t.title)}</span><span class="xs muted">טופלה ${rel(t.doneAt||t.updated)}</span></span>${ic('chevL')}</button>`),
   ...pk.map(k=>`<a class="li" href="#lobby"><span class="ico">${ic('box')}</span><span class="b"><span class="t">חבילה מחכה לך בלובי</span><span class="xs muted">${esc(k.carrier)} · ${esc(k.shelf)} · ${rel(k.ts)}</span></span>${ic('chevL')}</a>`),
   ...polls.map(p=>`<a class="li" href="#polls"><span class="ico">${ic('vote')}</span><span class="b"><span class="t">הצבעה פתוחה: ${esc(p.q)}</span><span class="xs muted">נסגרת ${fD(p.ends)}</span></span>${ic('chevL')}</a>`)];
- return `<section class="hero"><div class="ht"><p class="hi">${greet()}${m.name?', '+esc(m.name.split(' ')[0]):''} 👋</p><h1>מגדל השבטים 10</h1><p class="addr">השבטים 10, בת ים · דירה ${S.apt} · קומה ${floorOf(S.apt)}</p>
+ return `<section class="hero"><div class="ht"><p class="hi">${greet()}${m.name?', '+esc(m.name.split(' ')[0]):''} 👋</p><h1>מגדל השבטים 10</h1><p class="addr">השבטים 10, בת ים · דירה ${S.apt}${floorOf(S.apt)!==''?' · קומה '+floorOf(S.apt):''}</p>
  <div class="status">${st}</div>${water?`<p class="sm" style="opacity:.9">${ic('drop',16)} ${esc(water.title)}</p>`:''}
  <div class="qa"><a class="btn pri" href="#new">${ic('plus',18)}פנייה חדשה</a><a class="btn" href="#book">${ic('cal',18)}שריון חדר הדיירים</a><a class="btn" href="#lobby">${ic('door',18)}רישום אורח</a></div></div>
  <div class="art">${towerSvg()}</div></section>
@@ -307,7 +311,7 @@ function clubForm(admin){const m=me();const fl=admin?'':floorOf(S.apt);
  return `<form data-f="club" class="card" style="box-shadow:none;background:var(--panel2)" novalidate><h3>שריון ${fDW(S.book.date)}</h3><p class="xs muted">כל השדות המסומנים ב-* חובה. השריון יישלח לאישור הוועד.</p>
  <div class="fgrid"><label class="f">שם מלא *<input type="text" id="cl-name" name="name" required value="${admin?'':esc(m.name)}"></label>
  <label class="f">קומה *<input type="number" id="cl-floor" name="floor" min="0" max="40" required value="${fl}" inputmode="numeric"></label>
- <label class="f">דירה *<input type="number" id="cl-apt" name="apt" min="1" max="170" required value="${admin?'':S.apt}" inputmode="numeric"></label>
+ <label class="f">דירה *<input type="number" id="cl-apt" name="apt" min="1" max="174" required value="${admin?'':S.apt}" inputmode="numeric"></label>
  <label class="f">נייד *<input type="tel" id="cl-phone" name="phone" required dir="ltr" value="${admin?'':esc(m.phone||'')}" placeholder="050-000-0000"></label>
  <label class="f">סוג האירוע *<select id="cl-type" name="type" required><option value="">בחירה…</option>${EVT.map(e=>`<option>${e}</option>`).join('')}</select></label>
  <label class="f">מספר משתתפים משוער<input type="number" id="cl-guests" name="guests" min="1" max="60" inputmode="numeric"></label>
@@ -487,5 +491,5 @@ function boot(){
   }catch(e){}
  })();
 }
-window.P={setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,installCard,notifyCard,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
+window.P={aptOk,setRemote:r=>{REMOTE=r},merge,soft,COLS,HOME,ROLEFULL,routeRole,allowed,renderDrawer,S,$,esc,ic,IC,H,D,CATS,now,fD,fDW,fT,fDT,sod,dkey,dur,rel,isoDate,ST,URG,TO,catOf,isOpen,slaHrs,due,slaInfo,pill,stPill,me,resName,floorOf,mk,mcount,uid,save,del,setMark,toast,copy,VIEWS,A,C,F,DRAW,AFTER:f=>AFTER.push(f),render,go,msgHtml,dhead,pendingApprovals,resOf,calendar,dayPanel,installCard,notifyCard,pollCard,annCard,steps,fee,RULES,hasProfile,brandSvg,clubSet,floorsUsed,dayBookings,clubForm,EVT,knownIssues,plusCount,HEB_M,boot,closeAll,isoDate};
 }

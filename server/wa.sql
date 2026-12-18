@@ -1,7 +1,7 @@
 -- ===== בוט וואטסאפ — השבטים 10 =====
 create table if not exists public.wa_phones(
 phone text primary key,
-apt int not null check (apt between 1 and 170),
+apt int not null check (apt between 1 and 174),
 name text,
 floor int,
 status text not null default 'active' check (status in ('active','pending')),
@@ -78,7 +78,7 @@ if nreq >= 6 then
 insert into wa_log(phone,apt,name,kind,detail) values (p_phone,p_apt,p_name,'rate','יותר מדי בקשות ביום');
 return jsonb_build_object('r','rate');
 end if;
-if p_apt is null or p_apt < 1 or p_apt > 170 then return jsonb_build_object('r','bad_apt'); end if;
+if p_apt is null or p_apt < 1 or p_apt > 174 then return jsonb_build_object('r','bad_apt'); end if;
 select * into me from wa_phones where phone = p_phone;
 if me.phone is not null and me.apt <> p_apt then
 insert into wa_log(phone,apt,name,kind,detail) values (p_phone,p_apt,p_name,'claim_other','המספר מקושר לדירה '||me.apt);
@@ -236,7 +236,7 @@ begin
 select * into s from sessions where token = p_token and expires_at > now();
 if s.token is null then return _err('auth'); end if;
 if s.role <> 'vaad' then return _err('אין הרשאה'); end if;
-if p_apt is null or p_apt < 1 or p_apt > 170 then return _err('מספר דירה לא תקין'); end if;
+if p_apt is null or p_apt < 1 or p_apt > 174 then return _err('מספר דירה לא תקין'); end if;
 c := _newcode(6);
 update accounts set code_hash = crypt(c, gen_salt('bf')), code = c, failed = 0, locked_until = null where id = 'a'||p_apt;
 delete from sessions where account = 'a'||p_apt;
@@ -254,7 +254,7 @@ begin
 select * into s from sessions where token = p_token and expires_at > now();
 if s.token is null then return _err('auth'); end if;
 if s.role <> 'vaad' then return _err('אין הרשאה'); end if;
-if p_apt is null or p_apt < 1 or p_apt > 170 then return _err('מספר דירה לא תקין'); end if;
+if p_apt is null or p_apt < 1 or p_apt > 174 then return _err('מספר דירה לא תקין'); end if;
 if ph like '0%' then ph := '972'||substr(ph,2); end if;
 if length(ph) < 11 then return _err('מספר טלפון לא תקין'); end if;
 delete from wa_phones where phone = ph;

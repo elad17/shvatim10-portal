@@ -22,7 +22,7 @@ function loginHtml(err){
   <div style="display:grid;justify-items:center;gap:6px;text-align:center">${P.brandSvg(76,'#0b4f5c')}<h1 style="font-size:30px">השבטים 10</h1><b style="color:var(--coral)">הכל 10</b><p class="sm muted">פורטל הדיירים · השבטים 10, בת ים</p></div>
   <div class="seg" style="background:var(--panel2)">${tabs.map(([k,l])=>`<button type="button" data-k="${k}" class="${kind===k?'on':''}" style="color:var(--ink)">${l}</button>`).join('')}</div>
   ${kind==='reg'?`<p class="sm" style="margin:0">נרשמים פעם אחת ונכנסים — בלי לחכות לקוד.</p>
-  <label class="f">מספר דירה *<input type="number" id="rg-apt" min="1" max="170" inputmode="numeric" required></label>
+  <label class="f">מספר דירה *<input type="number" id="rg-apt" min="1" max="174" inputmode="numeric" required></label>
   <label class="f">שם מלא *<input type="text" id="rg-name" autocomplete="name" required></label>
   <label class="f">טלפון נייד *<input type="tel" id="rg-phone" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="05X-XXXXXXX" required></label>
   <label class="f">מספר חניה *<input type="text" id="rg-park" placeholder="למשל: 112 (כמה חניות — עם פסיק)"></label>
@@ -31,7 +31,7 @@ function loginHtml(err){
   <button class="btn pri" type="submit" style="min-height:50px;font-size:17px">הרשמה וכניסה</button>
   <p class="xs muted" style="text-align:center">מישהו מהבית כבר נרשם? הוא יקבל בקשה לאשר אתכם. הפרטים נשמרים אצל ועד הבית בלבד.</p>
  </form></div>`:''}
-  ${kind==='tenant'?`<label class="f">מספר דירה<input type="number" id="lg-apt" min="1" max="170" inputmode="numeric" autocomplete="username" required></label>`:''}
+  ${kind==='tenant'?`<label class="f">מספר דירה<input type="number" id="lg-apt" min="1" max="174" inputmode="numeric" autocomplete="username" required></label>`:''}
   ${kind==='reg'?'':`<label class="f">${kind==='tenant'?'הקוד האישי (6 ספרות)':'קוד כניסה'}<input type="password" id="lg-code" inputmode="numeric" autocomplete="current-password" required dir="ltr" style="letter-spacing:4px;font-size:20px;text-align:center"></label>
   ${err?`<div class="alert" style="padding:10px 12px">${ic('alert',18)}<span>${esc(err)}</span></div>`:''}
   <button class="btn pri" type="submit" style="min-height:50px;font-size:17px">כניסה</button>
@@ -42,7 +42,7 @@ function showLogin(err){
  el.innerHTML=loginHtml(err);
  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;showLogin()});
  el.querySelector('#lg').onsubmit=async e=>{e.preventDefault();if(kind==='reg')return doReg(el);const apt=kind==='tenant'?+($('#lg-apt').value):null;const code=$('#lg-code').value.trim();
-  if(kind==='tenant'&&!(apt>=1&&apt<=170))return showLogin('נא להזין מספר דירה בין 1 ל-170');if(!code)return showLogin('נא להזין קוד');
+  if(kind==='tenant'&&!P.aptOk(apt))return showLogin('מספר דירה לא קיים בבניין (1–174)');if(!code)return showLogin('נא להזין קוד');
   const btn=el.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='נכנסים…';
   try{const r=await rpc('portal_login',{p_role:kind,p_apt:apt,p_code:code});if(!r.ok)return showLogin(r.error);setSess({token:r.token,role:r.role,apt:r.apt});start()}
   catch(err){showLogin('אין חיבור לשרת: '+err.message)}};
@@ -53,7 +53,7 @@ function showLogin(err){
 const REQ='sh10-req';
 const regVals=()=>({apt:+($('#rg-apt').value||0),name:$('#rg-name').value.trim(),phone:$('#rg-phone').value.trim(),park:$('#rg-nopark').checked?'אין חניה':$('#rg-park').value.trim()});
 async function doReg(el){const v=regVals();
- if(!(v.apt>=1&&v.apt<=170))return regErr(v,'נא להזין מספר דירה בין 1 ל-170');
+ if(!P.aptOk(v.apt))return regErr(v,'מספר דירה לא קיים בבניין (1–174)');
  if(v.name.length<2)return regErr(v,'נא לכתוב שם מלא');
  if(v.phone.replace(/\D/g,'').length<9)return regErr(v,'נא להזין מספר נייד תקין');
  if(!v.park)return regErr(v,'נא לכתוב מספר חניה, או לסמן „אין לי חניה”');

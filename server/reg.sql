@@ -1,7 +1,7 @@
 -- ===== הרשמה עצמית בכניסה הראשונה — השבטים 10 =====
 create table if not exists public.members(
 id text primary key default encode(extensions.gen_random_bytes(8),'hex'),
-apt int not null check (apt between 1 and 170),
+apt int not null check (apt between 1 and 174),
 name text not null,
 phone text not null,
 parking text,
@@ -53,7 +53,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare ph text := regexp_replace(coalesce(p_phone,''),'\D','','g'); nm text := left(trim(coalesce(p_name,'')),80);
 pk text := left(trim(coalesce(p_parking,'')),60); m public.members; n int; na int; c text; k text; locked boolean;
 begin
-if p_apt is null or p_apt < 1 or p_apt > 170 then return _err('מספר דירה לא תקין (1–170)'); end if;
+if p_apt is null or p_apt < 1 or p_apt > 174 then return _err('מספר דירה לא תקין (1–174)'); end if;
 if length(nm) < 2 then return _err('נא לכתוב שם מלא'); end if;
 if ph like '972%' then ph := '0'||substr(ph,4); end if;
 if length(ph) <> 10 or ph not like '05%' then return _err('נא להזין מספר נייד תקין (05X-XXXXXXX)'); end if;
@@ -142,7 +142,7 @@ begin
 select * into s from sessions where token = p_token and expires_at > now();
 if s.token is null then return _err('auth'); end if;
 if s.role <> 'vaad' then return _err('אין הרשאה'); end if;
-if p_apt is null or p_apt < 1 or p_apt > 170 then return _err('מספר דירה לא תקין'); end if;
+if p_apt is null or p_apt < 1 or p_apt > 174 then return _err('מספר דירה לא תקין'); end if;
 c := _newcode(6);
 update accounts set code_hash = crypt(c, gen_salt('bf')), code = c, failed = 0, locked_until = null where id = 'a'||p_apt;
 delete from sessions where account = 'a'||p_apt;
