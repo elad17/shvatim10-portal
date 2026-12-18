@@ -234,7 +234,7 @@ A.delFaq=d=>{del('faq',d.id);render()};A.delDoc=d=>{del('docs',d.id);render()};
 VIEWS['v-codes']=()=>{if(!S.live)return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>באתר החי לכל דירה יש קוד אישי בן 6 ספרות. כאן הוועד רואה את כל הקודים, שולח אותם לדיירים בוואטסאפ ומחליף קוד שדלף או נשכח.</p></div></div><div class="empty">המסך הזה פעיל באתר החי בלבד (לא במצב ההדגמה).</div>`;
  if(!S.codes){P.liveCodes();return `<div class="empty">טוען קודים…</div>`}
  const q=(S.f.cq||'').trim();const L=S.codes.filter(c=>!q||String(c.apt)===q||String(floorOf(c.apt))===q);
- return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>שלחו לכל דירה את הקוד שלה בהודעה פרטית. מי ששכח — שולחים שוב. קוד שדלף — מחליפים, והכניסה הישנה מתנתקת.</p></div><div class="row"><button class="btn pri" data-a="slips">${ic('file',18)}הדפסת פתקים לתיבות הדואר</button><button class="btn" data-a="codesAll">${ic('copy',18)}העתקת כל הקודים</button></div></div>
+ return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>שלחו לכל דירה את הקוד שלה בהודעה פרטית. מי ששכח — שולחים שוב. קוד שדלף — מחליפים, והכניסה הישנה מתנתקת.</p></div><div class="row"><button class="btn pri" data-a="slips">${ic('file',18)}הדפסת פתקים לתיבות הדואר</button><button class="btn" data-a="codesXls">${ic('file',18)}הורדה לאקסל</button><button class="btn" data-a="codesAll">${ic('copy',18)}העתקת כל הקודים</button></div></div>
  ${waPanel()}
  <input type="search" id="cq" data-c="cq" value="${esc(q)}" placeholder="חיפוש לפי מספר דירה">
  <section class="card"><div class="scroll"><table class="stack"><thead><tr><th>דירה</th><th>קומה</th><th>דייר/ת</th><th>וואטסאפ</th><th>קוד</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td><b>${c.apt}</b></td><td>${floorOf(c.apt)}</td><td>${P.hasProfile(c.apt)?esc(resName(c.apt)):'<span class="xs muted">טרם נכנס/ה</span>'}</td><td>${waCell(c.apt)}</td><td dir="ltr" class="nw" style="text-align:end;font:600 17px Rubik,monospace;letter-spacing:2px">${esc(c.code)}${c.locked?' '+pill('נעול','bad'):''}</td><td class="nw"><button class="btn sm sea" data-a="codeMsg" data-id="${c.apt}">${ic('copy',16)}הודעה לדייר</button> <button class="btn sm ghost" data-a="aptAdmin" data-id="${c.apt}">ניהול ואיפוס</button></td></tr>`).join('')}</tbody></table></div></section>
@@ -280,6 +280,11 @@ A.aptReset=()=>{const apt=S.drawer.apt;if(!confirm(`איפוס מלא לדירה
  P.adminRpc('admin_apt_reset',{p_apt:apt,p_unlink:!!($('#ar-un')||{}).checked,p_lock:!!($('#ar-lk')||{}).checked}).then(r=>{const c=(S.codes||[]).find(x=>x.apt===apt);if(c){c.code=r.code;c.locked=false}S.aptRes=r;toast('הדירה אופסה — קוד חדש: '+r.code);S.wa=null;P.liveWa()}).catch(e=>toast(e.message))};
 const codeText=c=>`שלום לדיירי דירה ${c.apt} 👋\nמעכשיו פותחים פניות לוועד הבית, משריינים את חדר הדיירים ומקבלים עדכוני בניין — בפורטל הדיירים של השבטים 10:\n${P.siteUrl()}\n\nכניסה: מספר דירה ${c.apt}\nהקוד האישי שלכם: ${c.code}\n(נא לא להעביר את הקוד לאחרים)\n\nועד הבית`;
 A.codeMsg=d=>{const c=S.codes.find(x=>x.apt===+d.id);copy(codeText(c),'ההודעה הועתקה — הדביקו בצ׳אט הפרטי עם הדייר')};
+A.codesXls=()=>{if(!confirm('בקובץ יש את הקודים של כל 170 הדירות. מי שמחזיק בו יכול להיכנס בשם כל דירה — שמרו אותו אצל הוועד בלבד ואל תשלחו אותו לקבוצה. להוריד?'))return;
+ const base=P.siteUrl?P.siteUrl():location.origin+location.pathname;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const rows=[['דירה','קוד אישי','קישור לכניסה ישירה (אישי!)','הודעה מוכנה לדייר']].concat(S.codes.slice().sort((a,b)=>a.apt-b.apt).map(c=>[c.apt,c.code,base+'#k='+c.apt+'-'+c.code,codeText(c)]));
+ const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='קודי כניסה - השבטים 10.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('הקובץ ירד — נפתח באקסל')};
 A.codesAll=()=>copy('דירה\tקומה\tקוד\n'+S.codes.map(c=>c.apt+'\t'+floorOf(c.apt)+'\t'+c.code).join('\n'),'הרשימה הועתקה');
 A.codeReset=d=>{if(S.f.cr2!==d.id){S.f.cr2=d.id;toast('לחצו שוב כדי לאשר החלפת קוד');return}S.f.cr2='';P.liveReset(d.id)};
 
