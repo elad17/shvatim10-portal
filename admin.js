@@ -234,7 +234,7 @@ A.delFaq=d=>{del('faq',d.id);render()};A.delDoc=d=>{del('docs',d.id);render()};
 VIEWS['v-codes']=()=>{if(!S.live)return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>באתר החי לכל דירה יש קוד אישי בן 6 ספרות. כאן הוועד רואה את כל הקודים, שולח אותם לדיירים בוואטסאפ ומחליף קוד שדלף או נשכח.</p></div></div><div class="empty">המסך הזה פעיל באתר החי בלבד (לא במצב ההדגמה).</div>`;
  if(!S.codes){P.liveCodes();return `<div class="empty">טוען קודים…</div>`}
  const q=(S.f.cq||'').trim();const L=S.codes.filter(c=>!q||String(c.apt)===q||String(floorOf(c.apt))===q);
- return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>שלחו לכל דירה את הקוד שלה בהודעה פרטית. מי ששכח — שולחים שוב. קוד שדלף — מחליפים, והכניסה הישנה מתנתקת.</p></div><button class="btn" data-a="codesAll">${ic('copy',18)}העתקת כל הקודים</button></div>
+ return `<div class="pagehead"><div><h1>קודי כניסה לדיירים</h1><p>שלחו לכל דירה את הקוד שלה בהודעה פרטית. מי ששכח — שולחים שוב. קוד שדלף — מחליפים, והכניסה הישנה מתנתקת.</p></div><div class="row"><button class="btn pri" data-a="slips">${ic('file',18)}הדפסת פתקים לתיבות הדואר</button><button class="btn" data-a="codesAll">${ic('copy',18)}העתקת כל הקודים</button></div></div>
  ${waPanel()}
  <input type="search" id="cq" data-c="cq" value="${esc(q)}" placeholder="חיפוש לפי מספר דירה">
  <section class="card"><div class="scroll"><table class="stack"><thead><tr><th>דירה</th><th>קומה</th><th>דייר/ת</th><th>וואטסאפ</th><th>קוד</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td><b>${c.apt}</b></td><td>${floorOf(c.apt)}</td><td>${P.hasProfile(c.apt)?esc(resName(c.apt)):'<span class="xs muted">טרם נכנס/ה</span>'}</td><td>${waCell(c.apt)}</td><td dir="ltr" class="nw" style="text-align:end;font:600 17px Rubik,monospace;letter-spacing:2px">${esc(c.code)}${c.locked?' '+pill('נעול','bad'):''}</td><td class="nw"><button class="btn sm sea" data-a="codeMsg" data-id="${c.apt}">${ic('copy',16)}הודעה לדייר</button> <button class="btn sm ghost" data-a="aptAdmin" data-id="${c.apt}">ניהול ואיפוס</button></td></tr>`).join('')}</tbody></table></div></section>
@@ -441,6 +441,53 @@ P.mgmtCard=()=>{const Q=S.tickets.filter(suggested).sort((a,b)=>a.created-b.crea
  ${Q.length?`<div class="list">${Q.map(t=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-c="mcSelT" data-id="${t.id}" ${S.mcSel[t.id]?'checked':''} style="width:22px;height:22px;flex:none"><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">${esc(catOf(t.cat).n)} · דירה ${t.apt} · ${rel(t.created)}</span></span>${pill(URG[t.urg][0],URG[t.urg][1])}<button class="btn sm ghost" data-a="openT" data-id="${t.id}">פתיחה</button></label>`).join('')}</div>
  <div class="row"><button class="btn sm ghost" data-a="mcSelAll">סימון הכול</button><span class="sp"></span><button class="btn pri" data-a="mcBatch" ${nSel?'':'disabled'}>${ic('send',18)}שליחה מרוכזת${nSel?' ('+nSel+')':''}</button></div>`:'<div class="empty">אין פניות שממתינות להעברה ✓</div>'}
  ${na.length?`<div class="list" style="margin-top:8px">${na.slice(0,5).map(t=>`<button class="li" data-a="openT" data-id="${t.id}"><span class="b"><span class="t">#${t.no} ${esc(t.title)}</span><span class="xs muted">הועברה ל${esc(t.sent.name||'נכסי אריאל')} ${rel(t.sent.ts)}</span></span>${pill('טרם אישרו','warn')}</button>`).join('')}</div>`:''}</section>`};
+
+
+/* ---------- פתקים מודפסים לתיבות הדואר: קוד + QR שנכנס בסריקה ---------- */
+A.slips=()=>{S.drawer={kind:'slips'};S.slipOpt=S.slipOpt||{mode:'all',from:1,to:170};render()};
+DRAW.slips=()=>{const o=S.slipOpt;const n=slipList().length;return dhead('פתקים לתיבות הדואר','קוד אישי + QR לכל דירה')+`<div class="db">
+ <p class="sm">מדפיסים פעם אחת ומכניסים לכל תיבת דואר. תיבת הדואר שייכת לדירה — כך הקוד מגיע רק לדיירים שלה, בלי שתצטרכו לטפל בכל דייר.</p>
+ <p class="sm">בפתק יש <b>קוד QR</b>: סורקים במצלמה ונכנסים לפורטל אוטומטית, בלי להקליד. מי ששכח את הקוד — סורק שוב את אותו פתק.</p>
+ <div class="list">${[['all','כל 170 הדירות'],['range','טווח דירות'],['noprof','רק דירות שעוד לא השלימו פרטים בפורטל']].map(([k,t])=>`<label class="li" style="cursor:pointer"><input type="radio" name="slm" data-c="slipMode" value="${k}" ${o.mode===k?'checked':''}><span class="b"><span class="t">${t}</span></span></label>`).join('')}</div>
+ ${o.mode==='range'?`<div class="fgrid"><label class="f">מדירה<input type="number" min="1" max="170" data-c="slipFrom" value="${o.from}"></label><label class="f">עד דירה<input type="number" min="1" max="170" data-c="slipTo" value="${o.to}"></label></div>`:''}
+ <button class="btn pri" data-a="slipsGo" ${n?'':'disabled'}>${ic('file',18)}הכנת ${n} פתקים להדפסה (${Math.ceil(n/8)} דפי A4)</button>
+ <p class="xs muted">8 פתקים בדף, עם קווי חיתוך. אחרי איפוס קוד לדירה — מדפיסים לה פתק חדש בטווח של דירה אחת.</p></div>`};
+C.slipMode=el=>{S.slipOpt.mode=el.value;render()};
+C.slipFrom=el=>{S.slipOpt.from=Math.max(1,Math.min(170,+el.value||1));};
+C.slipTo=el=>{S.slipOpt.to=Math.max(1,Math.min(170,+el.value||170));};
+function slipList(){const o=S.slipOpt||{mode:'all'};let L=(S.codes||[]).slice().sort((a,b)=>a.apt-b.apt);
+ if(o.mode==='range'){const a=Math.min(o.from,o.to),b=Math.max(o.from,o.to);L=L.filter(c=>c.apt>=a&&c.apt<=b)}
+ if(o.mode==='noprof')L=L.filter(c=>!P.hasProfile(c.apt));return L}
+function qrSvg(txt){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(txt);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+A.slipsGo=()=>{const L=slipList();if(!L.length)return;if(!window.qrcode){toast('רכיב ה-QR עוד נטען, נסו שוב בעוד רגע');return}
+ const base=P.siteUrl?P.siteUrl():location.origin+location.pathname;const short=base.replace(/^https?:\/\//,'').replace(/\/$/,'');
+ const slip=c=>`<div class="slip"><div class="sh">${P.brandSvg(30,'#0b4f5c')}<div><b>השבטים 10</b><span>פורטל הדיירים · בת ים</span></div></div>
+ <div class="sapt">דירה ${c.apt}</div>
+ <div class="sbody"><div class="sqr">${qrSvg(base+'#k='+c.apt+'-'+c.code)}<span>סורקים ונכנסים</span></div>
+ <ol><li><b>סורקים את הקוד</b> במצלמה של הטלפון — ונכנסים אוטומטית.</li><li>או נכנסים ל-<span dir="ltr">${esc(short)}</span> ומקלידים מספר דירה וקוד:</li></ol></div>
+ <div class="scode">הקוד האישי: <b dir="ltr">${esc(c.code)}</b></div>
+ <div class="sfoot">📲 בפורטל: התקינו כאפליקציה והפעילו התראות · 🔒 הקוד אישי לדירה — שמרו את הפתק ואל תעבירו אותו</div></div>`;
+ const pages=[];for(let i=0;i<L.length;i+=8)pages.push(`<div class="a4pg">${L.slice(i,i+8).map(slip).join('')}</div>`);
+ let el=$('#slips');if(!el){el=document.createElement('div');el.id='slips';document.body.appendChild(el)}
+ el.innerHTML=`<style>
+ #slips{position:fixed;inset:0;z-index:200;overflow:auto;background:#e9eef0;direction:rtl}
+ #slips .bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 14px;background:#0b4f5c;color:#fff}
+ #slips .bar span{flex:1;font-size:14px}
+ #slips .a4pg{width:210mm;height:297mm;margin:12px auto;background:#fff;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,74.25mm);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+ #slips .slip{border:1px dashed #9aa9ad;height:74.25mm;box-sizing:border-box;padding:4mm 5mm;display:flex;flex-direction:column;gap:1.4mm;overflow:hidden;color:#142a30;font-family:Rubik,Heebo,Arial,sans-serif}
+ #slips .sh{display:flex;align-items:center;gap:2mm;font-size:7.5pt;line-height:1.15}#slips .sh svg{width:7mm;height:7mm}#slips .sh b{display:block;font-size:9.5pt}#slips .sh span{color:#5a6b70}
+ #slips .sapt{font-size:17pt;font-weight:800;color:#0b4f5c;line-height:1}
+ #slips .sbody{display:flex;gap:4mm;align-items:center}
+ #slips .sqr{flex:none;width:24mm;text-align:center;font-size:6.5pt;color:#5a6b70}#slips .sqr svg{width:24mm;height:24mm;display:block}
+ #slips ol{margin:0;padding-inline-start:4mm;font-size:8pt;line-height:1.3}#slips li{margin-bottom:.8mm}
+ #slips .scode{font-size:10pt;background:#fdeee8;border-radius:2mm;padding:1mm 3mm}#slips .scode b{font-size:14pt;letter-spacing:1.5mm;font-family:Rubik,monospace;color:#e0532a}
+ #slips .sfoot{font-size:6.5pt;line-height:1.25;color:#5a6b70;margin-top:auto}
+ @media screen and (max-width:820px){#slips .a4pg{zoom:.46}}
+ @media print{@page{size:A4;margin:0}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}body.printing>*:not(#slips){display:none!important}#slips{position:static;overflow:visible;background:#fff}#slips .bar{display:none}#slips .a4pg{margin:0;box-shadow:none;page-break-after:always;break-after:page}}
+ </style><div class="bar"><span>${L.length} פתקים · ${pages.length} דפים — בהדפסה: נייר A4, שוליים „ללא”, קנה מידה 100%</span><button class="btn sm" style="background:#fff;color:#0b4f5c" data-a="slipsPrint">הדפסה / שמירה כ-PDF</button><button class="btn sm ghost" style="color:#fff" data-a="slipsClose">סגירה</button></div>${pages.join('')}`;
+ document.body.classList.add('printing');S.drawer=null;render()};
+A.slipsPrint=()=>window.print();
+A.slipsClose=()=>{const el=$('#slips');if(el)el.remove();document.body.classList.remove('printing')};
 
 P.boot();
 }

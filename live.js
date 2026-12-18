@@ -77,6 +77,9 @@ P.liveBoot=()=>{
  // באתר החי מתחילים בלי נתוני הדגמה — הכול מגיע מהשרת
  for(const c of P.COLS)S[c]=[];
  S.deflectBase=0;S.live=true;S.canAdmin=false;
+ const m=/^#k=(\d{1,3})-(\d{6})$/.exec(location.hash||'');
+ if(m){history.replaceState(null,'',location.pathname);const apt=+m[1],code=m[2];
+  rpc('portal_login',{p_role:'tenant',p_apt:apt,p_code:code}).then(r=>{if(r.ok){setSess({token:r.token,role:r.role,apt:r.apt});start()}else{showLogin('הקוד שבפתק כבר לא בתוקף — בקשו קוד חדש מוועד הבית');const f=$('#lg-apt');if(f)f.value=apt}}).catch(e=>showLogin('אין חיבור לשרת: '+e.message));return}
  const s=getSess();if(s)start();else showLogin();
 };
 A.logout=()=>{const t=TOKEN;setSess(null);(t?rpc('portal_logout',{p_token:t}).catch(()=>{}):Promise.resolve()).finally(()=>location.replace(location.pathname))};
