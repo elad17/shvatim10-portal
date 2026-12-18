@@ -68,11 +68,11 @@ export async function handle(dbx: { q: (t: string, p?: unknown[]) => Promise<any
   if (step === 'c_floor' && !id) {
     const f = parseInt(text.replace(/\D/g, ''), 10);
     if (!(f >= 0 && f <= 40)) { say(T('נא לכתוב את מספר הקומה בספרות, למשל 6')); return out; }
-    await setState('c_apt', { ...data, floor: f }); say(T('ומה מספר הדירה? (1–170)')); return out;
+    await setState('c_apt', { ...data, floor: f }); say(T('ומה מספר הדירה? (1–174)')); return out;
   }
   if (step === 'c_apt' && !id) {
     const a = parseInt(text.replace(/\D/g, ''), 10);
-    if (!(a >= 1 && a <= 170)) { say(T('מספר הדירה צריך להיות בין 1 ל-170. נסו שוב:')); return out; }
+    if (!(a >= 1 && a <= 174)) { say(T('מספר הדירה צריך להיות בין 1 ל-174. נסו שוב:')); return out; }
     const d2 = { ...data, apt: a }; await setState('c_confirm', d2);
     say(B(`לוודא שהפרטים נכונים:\n👤 ${d2.name}\n🏢 קומה ${d2.floor} · דירה ${a}\n📱 ${local(phone)}\n\nהקוד יישלח למספר הזה, והמספר יקושר לדירה ${a}.`, [['c_ok', 'כן, לשלוח קוד'], ['claim', 'תיקון']]));
     return out;
